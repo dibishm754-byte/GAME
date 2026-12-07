@@ -234,6 +234,24 @@ h1 em { color: var(--mint); font-weight: 600; }
 .lesson-card h2 { margin: 16px 0 9px; color: #f0f3e8; font: 600 26px/1.1 var(--serif); }
 .lesson-card p { color: #bdcbbf; font-size: 12px; line-height: 1.62; }
 .lesson-card h2 + p { margin: 0; }
+.challenge-timer {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 7px 10px;
+  border: 1px solid rgba(200, 236, 172, .3);
+  border-radius: 3px;
+  color: #b7c8b7 !important;
+  background: rgba(200, 236, 172, .06);
+  font: 8px var(--mono) !important;
+  letter-spacing: .12em;
+}
+.challenge-timer strong { color: var(--mint); font-size: 17px; letter-spacing: 0; }
+.challenge-timer.is-urgent { border-color: rgba(242, 154, 126, .65); background: rgba(165, 68, 51, .16); }
+.challenge-timer.is-urgent strong { color: #ffb096; }
+.challenge-timer[hidden] { display: none; }
 .lesson-rule { height: 1px; margin: 17px 0 14px; background: rgba(224, 240, 218, .14); }
 .lesson-card .lesson-subhead { margin: 0 0 6px; color: var(--mint); font: 8px var(--mono); letter-spacing: .15em; }
 .lesson-card .lesson-detail { margin: 0; }

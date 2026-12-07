@@ -24,6 +24,8 @@
   const lessonDescription = document.getElementById('lesson-description');
   const lessonSubhead = document.getElementById('lesson-subhead');
   const lessonDetail = document.getElementById('lesson-detail');
+  const timedChallengeTimer = document.getElementById('challenge-timer');
+  const timedChallengeTimeRemaining = document.getElementById('challenge-time-remaining');
   const lessonFormula = document.getElementById('lesson-formula');
   const formulaNote = document.getElementById('formula-note');
   const quizOptions = document.getElementById('quiz-options');
@@ -107,6 +109,12 @@
       explanation: 'Correct. The angle of elevation starts at the horizontal eye-level line and rises to the sightline.'
     }
   ];
+  const timedChallengeScenarios = [
+    { target: 'ridge tree', readings: { distance: 22, angle: 24, eyeHeight: 1.6 } },
+    { target: 'lookout tower', readings: { distance: 32, angle: 29, eyeHeight: 1.7 } },
+    { target: 'summit pine', readings: { distance: 30, angle: 34, eyeHeight: 1.6 } }
+  ];
+  const timedChallengeDuration = 90;
   const tools = [
     {
       id: 'clinometer',
@@ -157,6 +165,7 @@
   let phaseFourteenComplete = false;
   let phaseFifteenComplete = false;
   let phaseSixteenComplete = false;
+  let phaseSeventeenComplete = false;
   let measurementCorrect = false;
   let challengeCorrect = false;
   let streetlightCorrect = false;
@@ -170,6 +179,11 @@
   let anglePuzzleAnswered = false;
   let mistakePuzzleStep = 0;
   let mistakePuzzleAnswered = false;
+  let timedChallengeStep = 0;
+  let timedChallengeCorrect = false;
+  let timedChallengeRemaining = timedChallengeDuration;
+  let timedChallengeExpired = false;
+  let timedChallengeTimerId = null;
   let activeMeasurement = smallTreeReadings;
   let frameTime = 0;
   let toastTimer;
@@ -227,7 +241,9 @@
     const ground = 470;
     context.save();
     if (currentPhase >= 4) {
-      const tallTreeTarget = currentPhase === 13 || (currentPhase === 15 && anglePuzzleStep === 0);
+      const tallTreeTarget = currentPhase === 13
+        || (currentPhase === 15 && anglePuzzleStep === 0)
+        || (currentPhase === 17 && timedChallengeStep !== 1);
       const treeScale = tallTreeTarget ? .6 : currentPhase === 6 ? .62 : .5;
       context.translate(838, ground);
       context.scale(treeScale, treeScale);
@@ -874,7 +890,12 @@
       context.fill();
     }
 
-    if (currentLevel === 3 && (currentPhase === 14 || currentPhase === 16 || (currentPhase === 15 && anglePuzzleStep === 1))) {
+    if (currentLevel === 3 && (
+      currentPhase === 14
+      || currentPhase === 16
+      || (currentPhase === 15 && anglePuzzleStep === 1)
+      || (currentPhase === 17 && timedChallengeStep === 1)
+    )) {
       drawLookoutTower();
     } else {
       drawTree();
@@ -1524,6 +1545,123 @@
     lessonDone.hidden = false;
   }
 
+  function updateTimedChallengeTimerDisplay() {
+    timedChallengeTimeRemaining.textContent = String(timedChallengeRemaining);
+    timedChallengeTimer.setAttribute('aria-label', `Time remaining: ${timedChallengeRemaining} seconds`);
+    timedChallengeTimer.classList.toggle('is-urgent', timedChallengeRemaining <= 15);
+  }
+
+  function stopTimedChallengeTimer() {
+    if (timedChallengeTimerId !== null) {
+      window.clearInterval(timedChallengeTimerId);
+      timedChallengeTimerId = null;
+    }
+  }
+
+  function showTimedChallengeTimeout() {
+    lessonTitle.textContent = 'Time is up';
+    lessonDescription.textContent = `You completed ${timedChallengeStep} of ${timedChallengeScenarios.length} surveys. Restart to try the full challenge again.`;
+    lessonSubhead.textContent = 'CHALLENGE OVER';
+    lessonDetail.textContent = 'Use H = d · tan(θ) + h_eye to solve each survey before the 90-second clock expires.';
+    lessonFormula.hidden = false;
+    formulaNote.hidden = true;
+    principleDemo.hidden = true;
+    measurementForm.hidden = true;
+    quizOptions.hidden = true;
+    quizFeedback.hidden = true;
+    heightResult.hidden = true;
+    lessonDoneText.textContent = 'Restart timed challenge';
+    lessonDone.hidden = false;
+    objectiveText.textContent = `Challenge expired · ${timedChallengeStep}/${timedChallengeScenarios.length} complete`;
+    progressText.textContent = 'TIME EXPIRED';
+  }
+
+  function showTimedChallengeStep() {
+    const scenario = timedChallengeScenarios[timedChallengeStep];
+    activeMeasurement = scenario.readings;
+    objectiveText.textContent = 'Beat the 90-second survey clock';
+    progressText.textContent = `TIMED SURVEY ${timedChallengeStep + 1}/${timedChallengeScenarios.length}`;
+    lessonTitle.textContent = `Timed survey ${timedChallengeStep + 1}: ${scenario.target}`;
+    lessonDescription.textContent = `Measure the ${scenario.target}: horizontal distance ${activeMeasurement.distance}.0 m, angle of elevation ${activeMeasurement.angle}°, and eye height ${activeMeasurement.eyeHeight.toFixed(1)} m.`;
+    lessonSubhead.textContent = `RAPID HEIGHT CHALLENGE ${timedChallengeStep + 1} OF ${timedChallengeScenarios.length}`;
+    lessonDetail.textContent = 'Calculate the total height using the field readings. The clock keeps running between surveys.';
+    canvas.setAttribute('aria-label', `Timed survey scene showing the ${scenario.target} and its sightline`);
+    measurementQuestionLabel.firstChild.textContent = `Enter the ${scenario.target}’s total height `;
+    lessonFormula.hidden = false;
+    formulaNote.hidden = false;
+    formulaNote.textContent = 'H = d · tan(θ) + h_eye';
+    principleDemo.hidden = false;
+    measurementForm.hidden = false;
+    measurementHint.hidden = true;
+    measurementHintButton.textContent = 'Show a hint';
+    measurementSubmit.hidden = timedChallengeCorrect;
+    distanceSlider.max = String(activeMeasurement.distance);
+    distanceSlider.value = String(activeMeasurement.distance);
+    distanceSlider.disabled = true;
+    angleSlider.value = String(activeMeasurement.angle);
+    angleSlider.disabled = true;
+    updatePrincipleDemo();
+    heightResult.hidden = !timedChallengeCorrect;
+    measurementFeedback.hidden = !timedChallengeCorrect;
+    quizOptions.hidden = true;
+    quizFeedback.hidden = true;
+    lessonDoneText.textContent = timedChallengeStep < timedChallengeScenarios.length - 1
+      ? 'Next timed survey'
+      : 'Finish timed challenge';
+    lessonDone.hidden = !timedChallengeCorrect;
+    timedChallengeTimer.hidden = false;
+    updateTimedChallengeTimerDisplay();
+    lessonCard.hidden = false;
+  }
+
+  function startTimedChallengeTimer() {
+    if (timedChallengeTimerId !== null) return;
+    timedChallengeTimerId = window.setInterval(() => {
+      timedChallengeRemaining = Math.max(0, timedChallengeRemaining - 1);
+      updateTimedChallengeTimerDisplay();
+      if (timedChallengeRemaining !== 0) return;
+
+      stopTimedChallengeTimer();
+      timedChallengeExpired = true;
+      if (lessonCard.hidden) {
+        objectiveText.textContent = `Challenge expired · ${timedChallengeStep}/${timedChallengeScenarios.length} complete`;
+        nextPhaseButton.textContent = 'Restart timed challenge →';
+        nextPhaseButton.hidden = false;
+      } else {
+        showTimedChallengeTimeout();
+      }
+    }, 1000);
+  }
+
+  function beginTimedPhysicsChallenge() {
+    if (!phaseSixteenComplete || phaseSeventeenComplete) return;
+    if (currentPhase !== 17 || timedChallengeExpired) {
+      stopTimedChallengeTimer();
+      timedChallengeStep = 0;
+      timedChallengeCorrect = false;
+      timedChallengeRemaining = timedChallengeDuration;
+      timedChallengeExpired = false;
+      heightAnswer.value = '';
+    }
+    currentPhase = 17;
+    currentLevel = 3;
+    activeMeasurement = timedChallengeScenarios[timedChallengeStep].readings;
+    levelLabel.textContent = 'LEVEL 03';
+    levelSubtitle.textContent = 'PHYSICS CHALLENGE';
+    phaseLabel.textContent = 'PHASE 17 / 25';
+    siteLabel.textContent = 'FIELD SITE 05';
+    sceneLocation.textContent = 'CLOUDLINE LOOKOUT';
+    lessonEyebrow.textContent = 'LEVEL 03 · PHASE 17';
+    lessonFormula.hidden = false;
+    formulaNote.hidden = false;
+    measurementFeedback.hidden = true;
+    nextPhaseButton.hidden = true;
+    player.x = 455;
+    timedChallengeTimer.hidden = false;
+    showTimedChallengeStep();
+    startTimedChallengeTimer();
+  }
+
   function beginObservationPointChallenge() {
     if (!phaseEightComplete || phaseNineComplete) return;
     currentPhase = 9;
@@ -1877,6 +2015,13 @@
       nextPhaseButton.textContent = 'Continue error check →';
       nextPhaseButton.hidden = false;
     }
+    if (currentPhase === 17 && !phaseSeventeenComplete) {
+      objectiveText.textContent = timedChallengeExpired
+        ? `Challenge expired · ${timedChallengeStep}/${timedChallengeScenarios.length} complete`
+        : `Timed challenge · ${timedChallengeRemaining}s remaining`;
+      nextPhaseButton.textContent = timedChallengeExpired ? 'Restart timed challenge →' : 'Resume timed challenge →';
+      nextPhaseButton.hidden = false;
+    }
   }
 
   function checkTreeMeasurement(event) {
@@ -1906,8 +2051,9 @@
     puzzleCalculationCorrect = currentPhase === 12;
     tallTreeCorrect = currentPhase === 13;
     towerCorrect = currentPhase === 14;
+    timedChallengeCorrect = currentPhase === 17;
     heightResult.hidden = false;
-    const targetName = currentPhase === 7 ? 'streetlight' : currentPhase === 8 || currentPhase === 11 || currentPhase === 12 ? 'small building' : currentPhase === 13 ? 'tall tree' : currentPhase === 14 ? 'tower' : 'small tree';
+    const targetName = currentPhase === 7 ? 'streetlight' : currentPhase === 8 || currentPhase === 11 || currentPhase === 12 ? 'small building' : currentPhase === 13 ? 'tall tree' : currentPhase === 14 ? 'tower' : currentPhase === 17 ? timedChallengeScenarios[timedChallengeStep].target : 'small tree';
     const verticalRise = activeMeasurement.distance * Math.tan(activeMeasurement.angle * Math.PI / 180);
     measurementFeedback.textContent = currentPhase === 11 || currentPhase === 12 || currentPhase === 13 || currentPhase === 14
       ? `Correct. Rise = ${activeMeasurement.distance} × tan(${activeMeasurement.angle}°) ≈ ${verticalRise.toFixed(2)} m; add ${activeMeasurement.eyeHeight.toFixed(1)} m to get H ≈ ${expectedHeight.toFixed(2)} m, or ${expectedHeight.toFixed(1)} m.`
@@ -2098,10 +2244,36 @@
 
       phaseSixteenComplete = true;
       closeLesson();
-      nextPhaseButton.hidden = true;
       objectiveText.textContent = 'Measurement mistakes corrected';
       progressText.textContent = 'PHASE 16 COMPLETE';
+      nextPhaseButton.textContent = 'Start timed physics challenge →';
+      nextPhaseButton.hidden = false;
       showToast('Field errors corrected: use the horizontal distance, add eye height, and measure from the horizontal.');
+      return;
+    }
+
+    if (currentPhase === 17 && timedChallengeExpired) {
+      beginTimedPhysicsChallenge();
+      return;
+    }
+
+    if (currentPhase === 17 && timedChallengeCorrect && !phaseSeventeenComplete) {
+      if (timedChallengeStep < timedChallengeScenarios.length - 1) {
+        timedChallengeStep += 1;
+        timedChallengeCorrect = false;
+        heightAnswer.value = '';
+        showTimedChallengeStep();
+        return;
+      }
+
+      phaseSeventeenComplete = true;
+      stopTimedChallengeTimer();
+      timedChallengeTimer.hidden = true;
+      closeLesson();
+      nextPhaseButton.hidden = true;
+      objectiveText.textContent = 'Timed physics challenge complete';
+      progressText.textContent = 'PHASE 17 COMPLETE';
+      showToast('All three height surveys completed before the clock ran out.');
       return;
     }
 
@@ -2259,7 +2431,15 @@
       return;
     }
     if (currentPhase === 16) {
-      beginMeasurementMistakes();
+      if (phaseSixteenComplete) {
+        beginTimedPhysicsChallenge();
+      } else {
+        beginMeasurementMistakes();
+      }
+      return;
+    }
+    if (currentPhase === 17) {
+      beginTimedPhysicsChallenge();
       return;
     }
     if (currentPhase === 4) {
