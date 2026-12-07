@@ -170,6 +170,17 @@
   const hiddenChallengeReadings = { distance: 0, angle: 0, eyeHeight: 0 };
   const finalExamHeightReadings = { distance: 38, angle: 30, eyeHeight: 1.6 };
   const finalExamAngleReadings = { distance: 58, angle: 34, eyeHeight: 1.7 };
+  const finalBossReadings = [
+    { station: 'A', distance: 42, angle: 40, eyeHeight: 1.6 },
+    { station: 'B', distance: 56, angle: 32, eyeHeight: 1.6 }
+  ];
+  const finalBossAgreementTolerance = .6;
+  const finalBossVerificationChoices = [
+    'Yes — both estimates agree within 0.6 m.',
+    'No — the two stations cannot measure the same height.',
+    'No — the farther station must always give a taller result.'
+  ];
+  const finalBossVerificationAnswer = finalBossVerificationChoices[0];
   const finalExamQuestions = [
     {
       type: 'choice',
@@ -269,6 +280,7 @@
   let phaseTwentyTwoComplete = false;
   let phaseTwentyThreeComplete = false;
   let phaseTwentyFourComplete = false;
+  let phaseTwentyFiveComplete = false;
   let measurementCorrect = false;
   let challengeCorrect = false;
   let streetlightCorrect = false;
@@ -306,6 +318,11 @@
   let finalExamStep = 0;
   let finalExamQuestionCorrect = false;
   let finalExamScore = 0;
+  let finalBossStep = 0;
+  let finalBossHeightCorrect = false;
+  let finalBossVerificationCorrect = false;
+  let finalBossScore = 0;
+  const finalBossMeasurements = [0, 0];
   let activeMeasurement = smallTreeReadings;
   let frameTime = 0;
   let toastTimer;
@@ -367,7 +384,7 @@
         || (currentPhase === 15 && anglePuzzleStep === 0)
         || (currentPhase === 17 && timedChallengeStep !== 1)
         || (currentPhase === 18 && multiObjectStep !== 1);
-      const treeScale = currentPhase === 18 && multiObjectStep >= 2 ? .65 : tallTreeTarget ? .6 : currentPhase === 6 ? .62 : .5;
+      const treeScale = currentPhase === 25 ? .86 : currentPhase === 18 && multiObjectStep >= 2 ? .65 : tallTreeTarget ? .6 : currentPhase === 6 ? .62 : .5;
       context.translate(838, ground);
       context.scale(treeScale, treeScale);
       context.translate(-838, -ground);
@@ -417,6 +434,27 @@
     context.moveTo(847, 260);
     context.quadraticCurveTo(902, 205, 925, 183);
     context.stroke();
+    context.restore();
+  }
+
+  function drawFinalBossTree() {
+    const aura = context.createRadialGradient(838, 258, 22, 838, 258, 250);
+    aura.addColorStop(0, 'rgba(237, 211, 132, .2)');
+    aura.addColorStop(1, 'rgba(237, 211, 132, 0)');
+    context.fillStyle = aura;
+    context.beginPath();
+    context.ellipse(838, 258, 250, 230, 0, 0, Math.PI * 2);
+    context.fill();
+    drawTree();
+
+    context.save();
+    context.fillStyle = 'rgba(15, 39, 39, .9)';
+    roundedRect(775, 82, 126, 19, 3);
+    context.fill();
+    context.fillStyle = '#f0d99c';
+    context.font = '8px monospace';
+    context.textAlign = 'center';
+    context.fillText('CANOPY GUARDIAN', 838, 95);
     context.restore();
   }
 
@@ -1188,6 +1226,8 @@
       drawHiddenChallengeMonument();
     } else if (currentPhase === 24 && finalExamStep === 2) {
       drawLookoutTower();
+    } else if (currentPhase === 25) {
+      drawFinalBossTree();
     } else if (currentLevel >= 3 && (
       currentPhase === 14
       || currentPhase === 16
@@ -2640,6 +2680,138 @@
     lessonDone.hidden = false;
   }
 
+  function showFinalBossStation() {
+    const readings = finalBossReadings[finalBossStep];
+    activeMeasurement = readings;
+    objectiveText.textContent = 'Measure the Canopy Guardian from two stations';
+    progressText.textContent = `FINAL BOSS ${finalBossScore}/3 · STATION ${readings.station}`;
+    lessonTitle.textContent = `Station ${readings.station} · Measure the guardian`;
+    lessonDescription.textContent = `From station ${readings.station}, the Canopy Guardian is ${readings.distance}.0 m away. The elevation angle is ${readings.angle}°, and your eye height is ${readings.eyeHeight.toFixed(1)} m. Calculate its total height.`;
+    lessonSubhead.textContent = `FINAL BOSS · STATION ${readings.station}`;
+    lessonDetail.textContent = 'Use the tangent ratio, include eye height, and record the result. The second station will verify your survey.';
+    canvas.setAttribute('aria-label', `Canopy Guardian tree with station ${readings.station} measurement baseline and sightline`);
+    measurementQuestionLabel.firstChild.textContent = 'Calculate the Canopy Guardian’s total height ';
+    lessonFormula.hidden = false;
+    formulaNote.hidden = false;
+    formulaNote.textContent = 'H = d · tan(θ) + h_eye';
+    principleDemo.hidden = false;
+    measurementForm.hidden = false;
+    measurementHint.hidden = true;
+    measurementHintButton.textContent = 'Show a hint';
+    distanceSlider.max = String(readings.distance);
+    distanceSlider.value = String(readings.distance);
+    distanceSlider.disabled = true;
+    angleSlider.value = String(readings.angle);
+    angleSlider.disabled = true;
+    updatePrincipleDemo();
+    heightResult.hidden = !finalBossHeightCorrect;
+    measurementFeedback.hidden = !finalBossHeightCorrect;
+    measurementFeedback.classList.toggle('is-correct', finalBossHeightCorrect);
+    measurementSubmit.hidden = finalBossHeightCorrect;
+    quizOptions.hidden = true;
+    quizFeedback.hidden = true;
+    lessonDoneText.textContent = readings.station === 'A' ? 'Proceed to station B' : 'Verify both station readings';
+    lessonDone.hidden = !finalBossHeightCorrect;
+    nextPhaseButton.hidden = true;
+    timedChallengeTimer.hidden = true;
+    lessonCard.hidden = false;
+  }
+
+  function showFinalBossVerification() {
+    activeMeasurement = finalBossReadings[1];
+    const difference = Math.abs(finalBossMeasurements[0] - finalBossMeasurements[1]);
+    objectiveText.textContent = 'Verify the two-station survey';
+    progressText.textContent = `FINAL BOSS ${finalBossScore}/3 · MASTER CHECK`;
+    lessonTitle.textContent = 'Do the readings agree?';
+    lessonDescription.textContent = `Station A measured ${finalBossMeasurements[0].toFixed(1)} m and station B measured ${finalBossMeasurements[1].toFixed(1)} m. Are the estimates consistent within ${finalBossAgreementTolerance.toFixed(1)} m?`;
+    lessonSubhead.textContent = 'FINAL BOSS · SURVEY VERIFICATION';
+    lessonDetail.textContent = 'Two independent observations of the same object should give closely matching heights.';
+    canvas.setAttribute('aria-label', 'Canopy Guardian tree during the final two-station survey verification');
+    lessonFormula.hidden = false;
+    formulaNote.hidden = false;
+    formulaNote.textContent = 'Compare ΔH = |H_A − H_B|';
+    principleDemo.hidden = true;
+    measurementForm.hidden = true;
+    measurementHint.hidden = true;
+    heightResult.hidden = true;
+    measurementFeedback.hidden = true;
+    measurementSubmit.hidden = true;
+    quizOptions.replaceChildren();
+    quizOptions.setAttribute('aria-label', 'Choose whether the final station readings are consistent');
+    for (const choice of finalBossVerificationChoices) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = choice;
+      button.disabled = finalBossVerificationCorrect;
+      if (finalBossVerificationCorrect && choice === finalBossVerificationAnswer) button.classList.add('is-correct');
+      button.addEventListener('click', () => answerFinalBossVerification(button, choice));
+      quizOptions.appendChild(button);
+    }
+    quizOptions.hidden = false;
+    quizFeedback.classList.toggle('is-correct', finalBossVerificationCorrect);
+    quizFeedback.hidden = !finalBossVerificationCorrect;
+    quizFeedback.textContent = finalBossVerificationCorrect
+      ? `Correct. The estimates differ by ${difference.toFixed(2)} m, within the ${finalBossAgreementTolerance.toFixed(1)} m field tolerance. The mean survey height is ${((finalBossMeasurements[0] + finalBossMeasurements[1]) / 2).toFixed(1)} m.`
+      : '';
+    lessonDoneText.textContent = 'Claim Hypsometer Master title';
+    lessonDone.hidden = !finalBossVerificationCorrect;
+    nextPhaseButton.hidden = true;
+    timedChallengeTimer.hidden = true;
+    lessonCard.hidden = false;
+  }
+
+  function beginFinalBossChallenge() {
+    if (!phaseTwentyFourComplete || phaseTwentyFiveComplete) return;
+    if (currentPhase !== 25) {
+      finalBossStep = 0;
+      finalBossHeightCorrect = false;
+      finalBossVerificationCorrect = false;
+      finalBossScore = 0;
+      finalBossMeasurements[0] = 0;
+      finalBossMeasurements[1] = 0;
+      heightAnswer.value = '';
+    }
+    currentPhase = 25;
+    currentLevel = 4;
+    levelLabel.textContent = 'LEVEL 04';
+    levelSubtitle.textContent = 'MASTER HYPSOMETER';
+    phaseLabel.textContent = 'PHASE 25 / 25';
+    siteLabel.textContent = 'FIELD SITE 12';
+    sceneLocation.textContent = 'THE CANOPY HEART';
+    lessonEyebrow.textContent = 'LEVEL 04 · PHASE 25';
+    player.x = 455;
+    timedChallengeTimer.hidden = true;
+    if (finalBossStep < finalBossReadings.length) {
+      showFinalBossStation();
+    } else {
+      showFinalBossVerification();
+    }
+  }
+
+  function answerFinalBossVerification(selectedButton, choice) {
+    if (finalBossVerificationCorrect) return;
+    if (choice !== finalBossVerificationAnswer) {
+      quizFeedback.textContent = 'Not quite. Compare the difference between both station estimates with the field tolerance.';
+      quizFeedback.hidden = false;
+      quizFeedback.classList.remove('is-correct');
+      return;
+    }
+
+    finalBossVerificationCorrect = true;
+    finalBossScore = 3;
+    progressText.textContent = 'FINAL BOSS 3/3 · MASTER CHECK';
+    quizOptions.querySelectorAll('button').forEach((button) => {
+      button.disabled = true;
+    });
+    selectedButton.classList.add('is-correct');
+    const difference = Math.abs(finalBossMeasurements[0] - finalBossMeasurements[1]);
+    const meanHeight = (finalBossMeasurements[0] + finalBossMeasurements[1]) / 2;
+    quizFeedback.textContent = `Correct. The estimates differ by ${difference.toFixed(2)} m, within the ${finalBossAgreementTolerance.toFixed(1)} m field tolerance. The mean survey height is ${meanHeight.toFixed(1)} m.`;
+    quizFeedback.hidden = false;
+    quizFeedback.classList.add('is-correct');
+    lessonDone.hidden = false;
+  }
+
   function beginObservationPointChallenge() {
     if (!phaseEightComplete || phaseNineComplete) return;
     currentPhase = 9;
@@ -3063,6 +3235,17 @@
     if (currentPhase === 24 && phaseTwentyFourComplete) {
       objectiveText.textContent = `Final physics exam complete · ${finalExamScore}/${finalExamQuestions.length}`;
       progressText.textContent = 'PHASE 24 COMPLETE';
+      nextPhaseButton.textContent = 'Challenge the Canopy Guardian →';
+      nextPhaseButton.hidden = false;
+    }
+    if (currentPhase === 25 && !phaseTwentyFiveComplete) {
+      objectiveText.textContent = 'Measure and verify the Canopy Guardian';
+      nextPhaseButton.textContent = 'Continue final boss challenge →';
+      nextPhaseButton.hidden = false;
+    }
+    if (currentPhase === 25 && phaseTwentyFiveComplete) {
+      objectiveText.textContent = 'HYPSOMETER MASTER — all 25 phases complete';
+      progressText.textContent = 'HYPSOMETER MASTER · 25/25';
       nextPhaseButton.hidden = true;
     }
   }
@@ -3110,16 +3293,22 @@
       finalExamScore += 1;
       progressText.textContent = `FINAL EXAM ${finalExamStep + 1}/${finalExamQuestions.length} · SCORE ${finalExamScore}`;
     }
+    finalBossHeightCorrect = currentPhase === 25 && finalBossStep < finalBossReadings.length;
+    if (finalBossHeightCorrect) {
+      finalBossMeasurements[finalBossStep] = enteredHeight;
+      finalBossScore = finalBossStep + 1;
+      progressText.textContent = `FINAL BOSS ${finalBossScore}/3 · STATION ${finalBossReadings[finalBossStep].station}`;
+    }
     difficultRiseCorrect = currentPhase === 22 && difficultCalculationStep === 0;
     difficultTotalCorrect = currentPhase === 22 && difficultCalculationStep === 1;
     if (difficultRiseCorrect) difficultRiseEntered = enteredHeight;
     heightResult.hidden = difficultRiseCorrect;
-    const targetName = currentPhase === 7 ? 'streetlight' : currentPhase === 8 || currentPhase === 11 || currentPhase === 12 ? 'small building' : currentPhase === 13 ? 'tall tree' : currentPhase === 14 ? 'tower' : currentPhase === 17 ? timedChallengeScenarios[timedChallengeStep].target : currentPhase === 18 ? multiObjectScenarios[multiObjectStep].target : currentPhase === 19 ? 'observatory' : currentPhase === 20 ? 'large building' : currentPhase === 21 || currentPhase === 22 ? 'monument' : currentPhase === 23 ? 'hidden monument' : currentPhase === 24 ? finalExamQuestions[finalExamStep].target || 'exam target' : 'small tree';
+    const targetName = currentPhase === 7 ? 'streetlight' : currentPhase === 8 || currentPhase === 11 || currentPhase === 12 ? 'small building' : currentPhase === 13 ? 'tall tree' : currentPhase === 14 ? 'tower' : currentPhase === 17 ? timedChallengeScenarios[timedChallengeStep].target : currentPhase === 18 ? multiObjectScenarios[multiObjectStep].target : currentPhase === 19 ? 'observatory' : currentPhase === 20 ? 'large building' : currentPhase === 21 || currentPhase === 22 ? 'monument' : currentPhase === 23 ? 'hidden monument' : currentPhase === 24 ? finalExamQuestions[finalExamStep].target || 'exam target' : currentPhase === 25 ? 'Canopy Guardian' : 'small tree';
     if (difficultRiseCorrect) {
       measurementFeedback.textContent = `Correct. R = ${activeMeasurement.distance} × tan(${activeMeasurement.angle}°) ≈ ${verticalRise.toFixed(2)} m. Add the ${activeMeasurement.eyeHeight.toFixed(1)} m eye height in the next step.`;
     } else if (difficultTotalCorrect) {
       measurementFeedback.textContent = `Correct. H = R + h_eye ≈ ${verticalRise.toFixed(2)} + ${activeMeasurement.eyeHeight.toFixed(1)} = ${expectedHeight.toFixed(2)} m, or ${expectedHeight.toFixed(1)} m.`;
-    } else if (currentPhase === 11 || currentPhase === 12 || currentPhase === 13 || currentPhase === 14 || currentPhase === 18 || currentPhase === 19 || currentPhase === 20 || currentPhase === 21 || currentPhase === 23 || currentPhase === 24) {
+    } else if (currentPhase === 11 || currentPhase === 12 || currentPhase === 13 || currentPhase === 14 || currentPhase === 18 || currentPhase === 19 || currentPhase === 20 || currentPhase === 21 || currentPhase === 23 || currentPhase === 24 || currentPhase === 25) {
       measurementFeedback.textContent = `Correct. Rise = ${activeMeasurement.distance} × tan(${activeMeasurement.angle}°) ≈ ${verticalRise.toFixed(2)} m; add ${activeMeasurement.eyeHeight.toFixed(1)} m to get H ≈ ${expectedHeight.toFixed(2)} m, or ${expectedHeight.toFixed(1)} m.`;
     } else {
       measurementFeedback.textContent = `Correct — the ${targetName} is about ${expectedHeight.toFixed(1)} m tall.`;
@@ -3477,6 +3666,30 @@
       return;
     }
 
+    if (currentPhase === 25 && finalBossHeightCorrect && !phaseTwentyFiveComplete) {
+      if (finalBossStep < finalBossReadings.length - 1) {
+        finalBossStep += 1;
+        finalBossHeightCorrect = false;
+        heightAnswer.value = '';
+        showFinalBossStation();
+        return;
+      }
+
+      finalBossStep = finalBossReadings.length;
+      finalBossHeightCorrect = false;
+      showFinalBossVerification();
+      return;
+    }
+
+    if (currentPhase === 25 && finalBossVerificationCorrect && !phaseTwentyFiveComplete) {
+      phaseTwentyFiveComplete = true;
+      closeLesson();
+      objectiveText.textContent = 'HYPSOMETER MASTER — all 25 phases complete';
+      progressText.textContent = 'HYPSOMETER MASTER · 25/25';
+      showToast('Final boss challenge complete. You are a Hypsometer Master!');
+      return;
+    }
+
     if (currentPhase !== 2 || !answerRevealed) return;
     closeLesson();
     if (identifiedTools.size === tools.length) {
@@ -3695,7 +3908,15 @@
       return;
     }
     if (currentPhase === 24) {
-      beginFinalPhysicsExam();
+      if (phaseTwentyFourComplete) {
+        beginFinalBossChallenge();
+      } else {
+        beginFinalPhysicsExam();
+      }
+      return;
+    }
+    if (currentPhase === 25) {
+      beginFinalBossChallenge();
       return;
     }
     if (currentPhase === 4) {
