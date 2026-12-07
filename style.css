@@ -191,7 +191,7 @@ h1 em { color: var(--mint); font-weight: 600; }
   background: rgba(13, 38, 37, .82);
   backdrop-filter: blur(8px);
 }
-.objective[hidden], .lesson-card[hidden], .mobile-controls[hidden], .interaction-hint[hidden], .quiz-options[hidden], .quiz-feedback[hidden], .principle-demo[hidden], .next-phase-button[hidden] { display: none; }
+.objective[hidden], .lesson-card[hidden], .mobile-controls[hidden], .interaction-hint[hidden], .quiz-options[hidden], .quiz-feedback[hidden], .principle-demo[hidden], .next-phase-button[hidden], #measurement-form[hidden], .height-result[hidden], .measurement-hint[hidden], #measurement-feedback[hidden], .measurement-entry .primary-button[hidden] { display: none; }
 .objective-icon { color: var(--mint); font-size: 18px; }
 .objective small, .objective strong { display: block; }
 .objective small { margin-bottom: 3px; color: #9fb3a5; font: 8px var(--mono); letter-spacing: .14em; }
@@ -281,8 +281,37 @@ h1 em { color: var(--mint); font-weight: 600; }
 .demo-controls label { color: #bdcbbf; font-size: 10px; }
 .demo-controls output { margin-left: 5px; color: var(--mint); font-family: var(--mono); }
 .demo-controls input { grid-column: 1 / -1; width: 100%; height: 15px; margin: 0 0 3px; accent-color: var(--mint); cursor: pointer; }
+.demo-controls input:disabled { opacity: .8; cursor: default; }
 .height-result { display: flex; justify-content: space-between; align-items: center; margin: 9px 0 0 !important; color: #bdcbbf !important; font-size: 11px !important; }
 .height-result output { color: var(--mint); font: 600 18px var(--serif); }
+.tree-measurement { margin-top: 12px; }
+.tree-measurement > label { display: block; margin-bottom: 7px; color: #e4eee2; font-size: 11px; }
+.tree-measurement > label span { color: #91a79b; }
+.measurement-entry { display: flex; gap: 8px; }
+.measurement-entry input {
+  min-width: 0;
+  width: 110px;
+  padding: 0 10px;
+  border: 1px solid rgba(226, 238, 222, .25);
+  border-radius: 3px;
+  color: #edf2e8;
+  background: rgba(226, 238, 222, .06);
+  font: 12px var(--mono);
+}
+.measurement-entry input:focus-visible { outline: 2px solid var(--mint); outline-offset: 2px; }
+.measurement-entry .primary-button { flex: 1; justify-content: center; gap: 8px; }
+.hint-button {
+  margin-top: 9px;
+  padding: 0;
+  border: 0;
+  color: var(--mint);
+  background: transparent;
+  cursor: pointer;
+  font-size: 10px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.lesson-card .measurement-hint { margin: 8px 0 0; color: #bdcbbf; font-size: 10px; }
 .quiz-options { display: grid; grid-template-columns: 1fr; gap: 7px; margin-top: 15px; }
 .quiz-options button {
   min-height: 39px;
@@ -409,6 +438,9 @@ kbd {
   .demo-controls label { font-size: 9px; }
   .height-result { margin-top: 6px !important; }
   .height-result output { font-size: 16px; }
+  .tree-measurement { margin-top: 8px; }
+  .measurement-entry input { width: 88px; }
+  .measurement-entry .primary-button { padding: 0 8px; font-size: 10px; }
   .quiz-options { gap: 6px; margin-top: 10px; }
   .quiz-options button { min-height: 35px; padding: 7px 10px; }
   .quiz-feedback { margin: 8px 0 10px; font-size: 10px; }

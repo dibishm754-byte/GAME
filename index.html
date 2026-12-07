@@ -77,11 +77,21 @@
           </svg>
           <div class="demo-controls">
             <label for="distance-slider">Horizontal distance <output id="distance-value" for="distance-slider">12 m</output></label>
-            <input id="distance-slider" type="range" min="8" max="20" step="1" value="12">
+            <input id="distance-slider" type="range" min="6" max="20" step="1" value="12">
             <label for="angle-slider">Sighting angle <output id="angle-value" for="angle-slider">30°</output></label>
             <input id="angle-slider" type="range" min="10" max="50" step="1" value="30">
           </div>
           <p class="height-result">Estimated total height <output id="height-value" aria-live="polite">8.5 m</output></p>
+          <form class="tree-measurement" id="measurement-form" hidden>
+            <label for="height-answer">Calculate the tree’s total height <span>(metres)</span></label>
+            <div class="measurement-entry">
+              <input id="height-answer" name="height" type="number" min="0" max="50" step="0.1" inputmode="decimal" placeholder="e.g. 4.0" required>
+              <button class="primary-button" id="measurement-submit" type="submit">Check estimate</button>
+            </div>
+            <button class="hint-button" id="measurement-hint-button" type="button">Show a hint</button>
+            <p class="measurement-hint" id="measurement-hint" hidden>First find the rise above eye level using d × tan(θ), then add 1.6 m.</p>
+            <p class="quiz-feedback" id="measurement-feedback" role="status" aria-live="polite" hidden></p>
+          </form>
         </section>
         <div class="quiz-options" id="quiz-options" hidden aria-label="Choose the instrument name"></div>
         <p class="quiz-feedback" id="quiz-feedback" role="status" aria-live="polite" hidden></p>

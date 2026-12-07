@@ -45,6 +45,13 @@
   const diagramTrunk = document.getElementById('diagram-trunk');
   const diagramCanopy = document.getElementById('diagram-canopy');
   const diagramEye = document.getElementById('diagram-eye');
+  const heightResult = document.querySelector('.height-result');
+  const measurementForm = document.getElementById('measurement-form');
+  const heightAnswer = document.getElementById('height-answer');
+  const measurementHintButton = document.getElementById('measurement-hint-button');
+  const measurementHint = document.getElementById('measurement-hint');
+  const measurementFeedback = document.getElementById('measurement-feedback');
+  const measurementSubmit = document.getElementById('measurement-submit');
 
   const sceneWidth = 1000;
   const sceneHeight = 600;
@@ -85,6 +92,8 @@
   let answerRevealed = false;
   let phaseTwoComplete = false;
   let phaseThreeComplete = false;
+  let phaseFourComplete = false;
+  let measurementCorrect = false;
   let frameTime = 0;
   let toastTimer;
 
@@ -140,6 +149,11 @@
   function drawTree() {
     const ground = 470;
     context.save();
+    if (currentPhase >= 4) {
+      context.translate(838, ground);
+      context.scale(.5, .5);
+      context.translate(-838, -ground);
+    }
     context.fillStyle = '#73573c';
     context.beginPath();
     context.moveTo(795, ground);
@@ -213,11 +227,11 @@
     context.lineWidth = 1.5;
     context.beginPath();
     context.moveTo(instrumentX + 1, 397);
-    context.lineTo(instrumentX + 52, 293);
+    context.lineTo(currentPhase >= 4 ? 838 : instrumentX + 52, currentPhase >= 4 ? 247 : 293);
     context.stroke();
     context.fillStyle = '#e8d59b';
     context.beginPath();
-    context.arc(instrumentX + 52, 293, 3, 0, Math.PI * 2);
+    context.arc(currentPhase >= 4 ? 838 : instrumentX + 52, currentPhase >= 4 ? 247 : 293, 3, 0, Math.PI * 2);
     context.fill();
 
     context.fillStyle = 'rgba(15, 39, 39, .78)';
@@ -292,6 +306,33 @@
     context.beginPath();
     context.arc(x, 442, 3, 0, Math.PI * 2);
     context.fill();
+    context.restore();
+  }
+
+  function drawSurveyBaseline() {
+    if (currentPhase < 4) return;
+    context.save();
+    context.strokeStyle = '#e8d59b';
+    context.lineWidth = 1.5;
+    context.setLineDash([6, 5]);
+    context.beginPath();
+    context.moveTo(instrumentX, 512);
+    context.lineTo(838, 512);
+    context.stroke();
+    context.setLineDash([]);
+    context.beginPath();
+    context.moveTo(instrumentX, 504);
+    context.lineTo(instrumentX, 520);
+    context.moveTo(838, 504);
+    context.lineTo(838, 520);
+    context.stroke();
+    context.fillStyle = 'rgba(15, 39, 39, .86)';
+    roundedRect(615, 519, 65, 20, 3);
+    context.fill();
+    context.fillStyle = '#edf2e8';
+    context.font = '9px monospace';
+    context.textAlign = 'center';
+    context.fillText('6.0 m', 647.5, 533);
     context.restore();
   }
 
@@ -466,6 +507,7 @@
     drawClinometer();
     drawInstrument();
     drawTapeMeasure();
+    drawSurveyBaseline();
 
     const nearbyTool = getNearbyTool();
     if (started && nearbyTool) {
@@ -515,6 +557,10 @@
     lessonFormula.hidden = false;
     formulaNote.hidden = false;
     principleDemo.hidden = false;
+    measurementForm.hidden = true;
+    heightResult.hidden = false;
+    distanceSlider.disabled = false;
+    angleSlider.disabled = false;
     quizOptions.hidden = true;
     quizFeedback.hidden = true;
     lessonDone.hidden = false;
@@ -523,6 +569,40 @@
     nextPhaseButton.hidden = true;
     lessonCard.hidden = false;
     updatePrincipleDemo();
+  }
+
+  function beginTreeMeasurement() {
+    if (!phaseThreeComplete || phaseFourComplete) return;
+    currentPhase = 4;
+    phaseLabel.textContent = 'PHASE 04 / 25';
+    objectiveText.textContent = 'Measure the small tree';
+    progressText.textContent = 'SMALL TREE SURVEY';
+    lessonEyebrow.textContent = 'LEVEL 01 · PHASE 04';
+    lessonTitle.textContent = 'Measure a small tree';
+    lessonDescription.textContent = 'At the marked survey point, the tree is 6.0 m away. Sight its top at an angle of 22°. Your eye is 1.6 m above the ground.';
+    lessonSubhead.textContent = 'YOUR FIELD READINGS';
+    lessonDetail.textContent = 'Use the measured distance, sighting angle, and eye height to calculate the tree’s total height.';
+    formulaNote.textContent = 'Calculate H = d · tan(θ) + h_eye, then enter your estimate in metres.';
+    lessonFormula.hidden = false;
+    formulaNote.hidden = false;
+    principleDemo.hidden = false;
+    quizOptions.hidden = true;
+    quizFeedback.hidden = true;
+    distanceSlider.value = '6';
+    angleSlider.value = '22';
+    distanceSlider.disabled = true;
+    angleSlider.disabled = true;
+    updatePrincipleDemo();
+    heightResult.hidden = !measurementCorrect;
+    measurementForm.hidden = false;
+    measurementFeedback.hidden = true;
+    measurementHint.hidden = true;
+    measurementHintButton.textContent = 'Show a hint';
+    measurementSubmit.hidden = measurementCorrect;
+    lessonDone.hidden = !measurementCorrect;
+    lessonDoneText.textContent = 'Finish measurement';
+    nextPhaseButton.hidden = true;
+    lessonCard.hidden = false;
   }
 
   function openLesson() {
@@ -599,6 +679,39 @@
       nextPhaseButton.textContent = 'Continue filament lesson →';
       nextPhaseButton.hidden = false;
     }
+    if (currentPhase === 4 && !phaseFourComplete) {
+      objectiveText.textContent = 'Small tree measurement';
+      nextPhaseButton.textContent = 'Continue tree measurement →';
+      nextPhaseButton.hidden = false;
+    }
+  }
+
+  function checkTreeMeasurement(event) {
+    event.preventDefault();
+    const enteredHeight = heightAnswer.valueAsNumber;
+    if (heightAnswer.value.trim() === '' || !Number.isFinite(enteredHeight) || enteredHeight < 0 || enteredHeight > 50) {
+      measurementFeedback.textContent = 'Enter a valid height in metres.';
+      measurementFeedback.hidden = false;
+      measurementFeedback.classList.remove('is-correct');
+      heightAnswer.focus();
+      return;
+    }
+
+    const expectedHeight = 6 * Math.tan(22 * Math.PI / 180) + 1.6;
+    if (Math.abs(enteredHeight - expectedHeight) > .15) {
+      measurementFeedback.textContent = 'Not quite. Find the vertical rise with 6 × tan(22°), then add the 1.6 m eye height.';
+      measurementFeedback.hidden = false;
+      measurementFeedback.classList.remove('is-correct');
+      return;
+    }
+
+    measurementCorrect = true;
+    heightResult.hidden = false;
+    measurementFeedback.textContent = `Correct — the small tree is about ${expectedHeight.toFixed(1)} m tall.`;
+    measurementFeedback.hidden = false;
+    measurementFeedback.classList.add('is-correct');
+    measurementSubmit.hidden = true;
+    lessonDone.hidden = false;
   }
 
   function continueLesson() {
@@ -623,10 +736,21 @@
     if (currentPhase === 3 && !phaseThreeComplete) {
       phaseThreeComplete = true;
       closeLesson();
-      nextPhaseButton.hidden = true;
       objectiveText.textContent = 'Filament principle understood';
       progressText.textContent = 'PHASE 03 COMPLETE';
+      nextPhaseButton.textContent = 'Measure a small tree →';
+      nextPhaseButton.hidden = false;
       showToast('You can now connect the sighting angle to the tree’s height.');
+      return;
+    }
+
+    if (currentPhase === 4 && measurementCorrect && !phaseFourComplete) {
+      phaseFourComplete = true;
+      closeLesson();
+      nextPhaseButton.hidden = true;
+      objectiveText.textContent = `Small tree measured · ${heightValue.textContent}`;
+      progressText.textContent = 'PHASE 04 COMPLETE';
+      showToast('Small tree measured. Your height calculation is complete.');
       return;
     }
 
@@ -686,9 +810,24 @@
   lessonClose.addEventListener('click', closeLesson);
   lessonDone.addEventListener('click', continueLesson);
   mobileInteract.addEventListener('click', openLesson);
-  nextPhaseButton.addEventListener('click', beginPrincipleLesson);
+  nextPhaseButton.addEventListener('click', () => {
+    if (currentPhase === 3 && phaseThreeComplete) {
+      beginTreeMeasurement();
+      return;
+    }
+    if (currentPhase >= 4) {
+      beginTreeMeasurement();
+      return;
+    }
+    beginPrincipleLesson();
+  });
   distanceSlider.addEventListener('input', updatePrincipleDemo);
   angleSlider.addEventListener('input', updatePrincipleDemo);
+  measurementForm.addEventListener('submit', checkTreeMeasurement);
+  measurementHintButton.addEventListener('click', () => {
+    measurementHint.hidden = !measurementHint.hidden;
+    measurementHintButton.textContent = measurementHint.hidden ? 'Show a hint' : 'Hide hint';
+  });
 
   helpButton.addEventListener('click', () => {
     showToast('Walk with ← → or A / D. Stand beside the instrument and press E.');
