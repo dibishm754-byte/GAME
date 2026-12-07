@@ -107,6 +107,7 @@
   let phaseSevenComplete = false;
   let phaseEightComplete = false;
   let phaseNineComplete = false;
+  let phaseTenComplete = false;
   let measurementCorrect = false;
   let challengeCorrect = false;
   let streetlightCorrect = false;
@@ -221,7 +222,7 @@
   }
 
   function getMeasurementTargetX() {
-    return currentLevel === 2 && currentPhase === 8 ? 750 : 838;
+    return currentLevel === 2 && currentPhase >= 8 ? 750 : 838;
   }
 
   function getMeasurementEyeY() {
@@ -375,7 +376,10 @@
     context.fillStyle = '#edf2e8';
     context.font = '9px monospace';
     context.textAlign = 'center';
-    context.fillText(`${activeMeasurement.distance.toFixed(1)} m`, labelX, 533);
+    const distanceLabel = currentPhase === 10
+      ? `d = ${activeMeasurement.distance.toFixed(1)} m`
+      : `${activeMeasurement.distance.toFixed(1)} m`;
+    context.fillText(distanceLabel, labelX, 533);
     context.restore();
   }
 
@@ -562,6 +566,7 @@
     if (currentPhase >= 8) {
       drawSmallBuilding();
       if (currentPhase >= 9) drawObservationMarkers();
+      if (currentPhase >= 10) drawDistanceLessonAnnotations();
     } else {
       context.fillStyle = 'rgba(17, 39, 43, .82)';
       roundedRect(746, 221, 130, 23, 3);
@@ -633,29 +638,60 @@
 
     const markers = [
       { label: 'A', x: 305, y: 458, correct: false },
-      { label: 'B', x: 500, y: 462, correct: true },
+      { label: 'B', x: 455, y: 462, labelX: 500, labelY: 428, correct: true },
       { label: 'C', x: 620, y: 462, correct: false }
     ];
     for (const marker of markers) {
       const selected = phaseNineComplete && marker.correct;
       const color = selected ? '#c8ecac' : '#f0d48d';
+      const labelX = marker.labelX || marker.x;
+      const labelY = marker.labelY || marker.y - 34;
       context.strokeStyle = color;
       context.fillStyle = 'rgba(17, 39, 43, .9)';
       context.lineWidth = 2;
       context.beginPath();
       context.moveTo(marker.x, marker.y - 7);
       context.lineTo(marker.x, marker.y - 24);
+      if (labelX !== marker.x || labelY !== marker.y - 34) {
+        context.moveTo(marker.x, marker.y - 24);
+        context.lineTo(labelX, labelY + 11);
+      }
       context.stroke();
       context.beginPath();
-      context.arc(marker.x, marker.y - 34, 11, 0, Math.PI * 2);
+      context.arc(labelX, labelY, 11, 0, Math.PI * 2);
       context.fill();
       context.stroke();
       context.fillStyle = color;
       context.font = '10px monospace';
       context.textAlign = 'center';
       context.textBaseline = 'middle';
-      context.fillText(marker.label, marker.x, marker.y - 34);
+      context.fillText(marker.label, labelX, labelY);
     }
+    context.restore();
+  }
+
+  function drawDistanceLessonAnnotations() {
+    if (currentPhase < 10) return;
+    const targetX = getMeasurementTargetX();
+    context.save();
+    context.strokeStyle = '#e8d59b';
+    context.lineWidth = 1.5;
+    context.setLineDash([4, 4]);
+    context.beginPath();
+    context.moveTo(targetX, 335);
+    context.lineTo(targetX, 470);
+    context.stroke();
+    context.setLineDash([]);
+    context.beginPath();
+    context.moveTo(targetX - 6, 335);
+    context.lineTo(targetX + 6, 335);
+    context.moveTo(targetX - 6, 470);
+    context.lineTo(targetX + 6, 470);
+    context.stroke();
+    context.fillStyle = '#edf2e8';
+    context.font = '10px monospace';
+    context.textAlign = 'left';
+    context.fillText('H', targetX + 9, 405);
     context.restore();
   }
 
@@ -1005,6 +1041,62 @@
     lessonCard.hidden = false;
   }
 
+  function beginDistanceLesson() {
+    if (!phaseNineComplete || phaseTenComplete) return;
+    currentPhase = 10;
+    currentLevel = 2;
+    activeMeasurement = buildingReadings;
+    levelLabel.textContent = 'LEVEL 02';
+    levelSubtitle.textContent = 'MEASUREMENT ADVENTURE';
+    phaseLabel.textContent = 'PHASE 10 / 25';
+    siteLabel.textContent = 'FIELD SITE 03';
+    sceneLocation.textContent = 'NORTH CAMPUS COURT';
+    canvas.setAttribute('aria-label', 'Campus scene showing the horizontal baseline from point B to the building');
+    objectiveText.textContent = 'Identify the horizontal distance';
+    progressText.textContent = 'FIND DISTANCE d';
+    lessonEyebrow.textContent = 'LEVEL 02 · PHASE 10';
+    lessonTitle.textContent = 'What does d measure?';
+    lessonDescription.textContent = 'At observation point B, the tape measure reads 15.0 m to the building. In the height formula, identify which measurement is d.';
+    lessonSubhead.textContent = 'READ THE BASELINE';
+    lessonDetail.textContent = 'The dashed gold line runs horizontally from point B to the point directly below the roof. Compare it with the angled sightline and the vertical height.';
+    formulaNote.textContent = 'd is the horizontal baseline distance from the observer to the target’s base.';
+    lessonFormula.hidden = false;
+    formulaNote.hidden = false;
+    principleDemo.hidden = false;
+    measurementForm.hidden = true;
+    heightResult.hidden = true;
+    distanceSlider.value = String(activeMeasurement.distance);
+    distanceSlider.disabled = true;
+    angleSlider.value = String(activeMeasurement.angle);
+    angleSlider.disabled = true;
+    updatePrincipleDemo();
+    quizOptions.replaceChildren();
+    quizOptions.setAttribute('aria-label', 'Choose what distance d represents');
+    quizOptions.hidden = false;
+    quizFeedback.textContent = '';
+    quizFeedback.classList.remove('is-correct');
+    quizFeedback.hidden = true;
+    lessonDone.hidden = true;
+    lessonDoneText.textContent = 'Finish distance lesson';
+    answerRevealed = false;
+    nextPhaseButton.hidden = true;
+
+    const answers = [
+      'A — The horizontal distance from point B to the point directly below the roof',
+      'B — The diagonal line of sight from the instrument to the roof',
+      'C — The vertical height from the ground to the roof'
+    ];
+    for (const answer of answers) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = answer;
+      button.addEventListener('click', () => answerDistanceQuestion(button, answer));
+      quizOptions.appendChild(button);
+    }
+
+    lessonCard.hidden = false;
+  }
+
   function beginElevationLesson() {
     if (!phaseFourComplete || phaseFiveComplete) return;
     currentPhase = 5;
@@ -1161,6 +1253,26 @@
     lessonDone.hidden = false;
   }
 
+  function answerDistanceQuestion(selectedButton, choice) {
+    if (answerRevealed) return;
+    if (!choice.startsWith('A —')) {
+      quizFeedback.textContent = 'Not quite. d is measured along the level ground, not along the sightline or up the building.';
+      quizFeedback.hidden = false;
+      quizFeedback.classList.remove('is-correct');
+      return;
+    }
+
+    answerRevealed = true;
+    quizOptions.querySelectorAll('button').forEach((button) => {
+      button.disabled = true;
+    });
+    selectedButton.classList.add('is-correct');
+    quizFeedback.textContent = 'Correct. d is the horizontal ground distance from point B to the building’s base.';
+    quizFeedback.hidden = false;
+    quizFeedback.classList.add('is-correct');
+    lessonDone.hidden = false;
+  }
+
   function closeLesson() {
     lessonCard.hidden = true;
     if (currentPhase === 3 && !phaseThreeComplete) {
@@ -1196,6 +1308,11 @@
     if (currentPhase === 9 && !phaseNineComplete) {
       objectiveText.textContent = 'Choose a clear observation point';
       nextPhaseButton.textContent = 'Continue observation point check →';
+      nextPhaseButton.hidden = false;
+    }
+    if (currentPhase === 10 && !phaseTenComplete) {
+      objectiveText.textContent = 'Identify the horizontal distance';
+      nextPhaseButton.textContent = 'Continue distance lesson →';
       nextPhaseButton.hidden = false;
     }
   }
@@ -1320,10 +1437,21 @@
     if (currentPhase === 9 && answerRevealed && !phaseNineComplete) {
       phaseNineComplete = true;
       closeLesson();
-      nextPhaseButton.hidden = true;
       objectiveText.textContent = 'Correct observation point: B';
       progressText.textContent = 'PHASE 09 COMPLETE';
+      nextPhaseButton.textContent = 'Identify the horizontal distance →';
+      nextPhaseButton.hidden = false;
       showToast('Point B is the safe, level survey position.');
+      return;
+    }
+
+    if (currentPhase === 10 && answerRevealed && !phaseTenComplete) {
+      phaseTenComplete = true;
+      closeLesson();
+      nextPhaseButton.hidden = true;
+      objectiveText.textContent = 'Horizontal distance identified · d = 15.0 m';
+      progressText.textContent = 'PHASE 10 COMPLETE';
+      showToast('d is the horizontal distance from point B to the building base.');
       return;
     }
 
@@ -1424,8 +1552,16 @@
       beginBuildingChallenge();
       return;
     }
+    if (currentPhase === 9 && phaseNineComplete) {
+      beginDistanceLesson();
+      return;
+    }
     if (currentPhase === 9) {
       beginObservationPointChallenge();
+      return;
+    }
+    if (currentPhase === 10) {
+      beginDistanceLesson();
       return;
     }
     if (currentPhase === 4) {
