@@ -14,14 +14,58 @@
   const progressText = document.getElementById('progress-text');
   const helpButton = document.getElementById('help-button');
   const toast = document.getElementById('toast');
+  const phaseLabel = document.getElementById('phase-label');
+  const lessonEyebrow = document.getElementById('lesson-eyebrow');
+  const lessonTitle = document.getElementById('lesson-title');
+  const lessonDescription = document.getElementById('lesson-description');
+  const lessonSubhead = document.getElementById('lesson-subhead');
+  const lessonDetail = document.getElementById('lesson-detail');
+  const lessonFormula = document.getElementById('lesson-formula');
+  const formulaNote = document.getElementById('formula-note');
+  const quizOptions = document.getElementById('quiz-options');
+  const quizFeedback = document.getElementById('quiz-feedback');
+  const lessonDoneText = lessonDone.querySelector('span');
+  const interactionText = document.getElementById('interaction-text');
+  const mobileInteract = document.getElementById('mobile-interact');
 
   const sceneWidth = 1000;
   const sceneHeight = 600;
   const instrumentX = 455;
+  const tools = [
+    {
+      id: 'clinometer',
+      x: 280,
+      name: 'Clinometer',
+      clue: 'I measure the angle of elevation from your eye to the top of an object. Which instrument am I?',
+      choices: ['Measuring tape', 'Clinometer', 'Compass'],
+      explanation: 'A clinometer measures angles of elevation or slope. The angle helps with a height calculation.'
+    },
+    {
+      id: 'hypsometer',
+      x: instrumentX,
+      name: 'Filament hypsometer',
+      clue: 'I help estimate a tall object’s height by sighting its top and using a measured distance. Which instrument am I?',
+      choices: ['Filament hypsometer', 'Thermometer', 'Measuring tape'],
+      explanation: 'A filament hypsometer uses a sighting line and a scale to help measure height from the ground.'
+    },
+    {
+      id: 'tape',
+      x: 650,
+      name: 'Measuring tape',
+      clue: 'I measure the horizontal distance from the observer to the tree. Which instrument am I?',
+      choices: ['Clinometer', 'Compass', 'Measuring tape'],
+      explanation: 'A measuring tape gives the horizontal baseline distance used with the sighting angle.'
+    }
+  ];
   const player = { x: 190, direction: 1, moving: false, walkTime: 0 };
   const keysDown = new Set();
+  const identifiedTools = new Set();
   let started = false;
   let lessonSeen = false;
+  let currentPhase = 1;
+  let activeTool = null;
+  let answerRevealed = false;
+  let phaseTwoComplete = false;
   let frameTime = 0;
   let toastTimer;
 
@@ -167,6 +211,71 @@
     context.restore();
   }
 
+  function drawClinometer() {
+    const x = 280;
+    context.save();
+    context.strokeStyle = '#d1c8a9';
+    context.lineWidth = 3;
+    context.beginPath();
+    context.moveTo(x, 431);
+    context.lineTo(x - 15, 461);
+    context.moveTo(x, 431);
+    context.lineTo(x + 15, 461);
+    context.stroke();
+    context.fillStyle = '#d7cba8';
+    context.beginPath();
+    context.arc(x, 420, 17, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = '#375646';
+    context.beginPath();
+    context.arc(x, 420, 12, 0, Math.PI * 2);
+    context.fill();
+    context.strokeStyle = '#e6d9ac';
+    context.lineWidth = 1;
+    context.beginPath();
+    context.arc(x, 420, 8, Math.PI, Math.PI * 2);
+    context.moveTo(x, 420);
+    context.lineTo(x + 6, 415);
+    context.stroke();
+    context.fillStyle = '#e6d9ac';
+    context.beginPath();
+    context.arc(x, 420, 2, 0, Math.PI * 2);
+    context.fill();
+    context.restore();
+  }
+
+  function drawTapeMeasure() {
+    const x = 650;
+    context.save();
+    context.strokeStyle = '#e3b553';
+    context.lineWidth = 3;
+    context.beginPath();
+    context.moveTo(x - 40, 448);
+    context.lineTo(x + 43, 448);
+    context.stroke();
+    context.strokeStyle = 'rgba(248, 227, 159, .9)';
+    context.lineWidth = 1;
+    for (let tick = 0; tick < 7; tick += 1) {
+      const tickX = x - 30 + tick * 12;
+      context.beginPath();
+      context.moveTo(tickX, 445);
+      context.lineTo(tickX, tick % 2 === 0 ? 438 : 441);
+      context.stroke();
+    }
+    context.fillStyle = '#d4a84e';
+    roundedRect(x - 14, 428, 28, 29, 5);
+    context.fill();
+    context.fillStyle = '#f1daa2';
+    context.beginPath();
+    context.arc(x, 442, 7, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = '#b98b3e';
+    context.beginPath();
+    context.arc(x, 442, 3, 0, Math.PI * 2);
+    context.fill();
+    context.restore();
+  }
+
   function drawPlayer(time) {
     const ground = 462;
     const stride = player.moving ? Math.sin(time * 12) * 4 : 0;
@@ -283,14 +392,17 @@
     }
 
     drawTree();
+    drawClinometer();
     drawInstrument();
+    drawTapeMeasure();
 
-    if (started && Math.abs(player.x - instrumentX) < 82) {
+    const nearbyTool = getNearbyTool();
+    if (started && nearbyTool) {
       const pulse = 1 + Math.sin(time * 3) * .1;
       context.strokeStyle = 'rgba(200, 236, 172, .65)';
       context.lineWidth = 1.5;
       context.beginPath();
-      context.arc(instrumentX, 399, 33 * pulse, 0, Math.PI * 2);
+      context.arc(nearbyTool.x, 431, 29 * pulse, 0, Math.PI * 2);
       context.stroke();
     }
 
@@ -299,20 +411,122 @@
     context.fillRect(0, 0, sceneWidth, sceneHeight);
   }
 
+  function getNearbyTool() {
+    if (!started || phaseTwoComplete) return null;
+    const availableTools = currentPhase === 1
+      ? tools.filter((tool) => tool.id === 'hypsometer')
+      : tools.filter((tool) => !identifiedTools.has(tool.id));
+    return availableTools.reduce((nearest, tool) => {
+      const distance = Math.abs(player.x - tool.x);
+      if (distance > 82 || (nearest && distance >= nearest.distance)) return nearest;
+      return { ...tool, distance };
+    }, null);
+  }
+
+  function updateToolObjective() {
+    const count = identifiedTools.size;
+    objectiveText.textContent = `Identify the field tools (${count}/3)`;
+    progressText.textContent = `TOOLS IDENTIFIED ${count}/3`;
+  }
+
   function openLesson() {
-    if (!started || Math.abs(player.x - instrumentX) > 82) return;
+    const tool = getNearbyTool();
+    if (!tool || !lessonCard.hidden) return;
+    activeTool = tool;
     lessonCard.hidden = false;
-    lessonSeen = true;
-    objectiveText.textContent = 'Study the instrument';
-    progressText.textContent = 'FIELD NOTES DISCOVERED';
+
+    if (currentPhase === 1) {
+      lessonSeen = true;
+      objectiveText.textContent = 'Study the instrument';
+      progressText.textContent = 'FIELD NOTES DISCOVERED';
+      lessonDoneText.textContent = 'Continue to tool identification';
+      quizOptions.hidden = true;
+      quizFeedback.hidden = true;
+      lessonFormula.hidden = false;
+      formulaNote.hidden = false;
+      return;
+    }
+
+    lessonEyebrow.textContent = `FIELD TOOL CHECK · ${identifiedTools.size + 1}/3`;
+    lessonTitle.textContent = 'Name this instrument';
+    lessonDescription.textContent = tool.clue;
+    lessonSubhead.textContent = 'CHOOSE THE BEST MATCH';
+    lessonDetail.textContent = 'Select the instrument that matches its job.';
+    lessonFormula.hidden = true;
+    formulaNote.hidden = true;
+    quizFeedback.hidden = true;
+    quizFeedback.classList.remove('is-correct');
+    quizFeedback.textContent = '';
+    quizOptions.replaceChildren();
+    quizOptions.hidden = false;
+    lessonDone.hidden = true;
+    answerRevealed = false;
+
+    for (const choice of tool.choices) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = choice;
+      button.addEventListener('click', () => answerToolQuestion(button, choice));
+      quizOptions.appendChild(button);
+    }
+    objectiveText.textContent = `Identify the ${tool.name}`;
+  }
+
+  function answerToolQuestion(selectedButton, choice) {
+    if (!activeTool || answerRevealed) return;
+    if (choice !== activeTool.name) {
+      quizFeedback.textContent = 'Not quite. Think about what this instrument measures, then try another answer.';
+      quizFeedback.hidden = false;
+      quizFeedback.classList.remove('is-correct');
+      return;
+    }
+
+    answerRevealed = true;
+    identifiedTools.add(activeTool.id);
+    quizOptions.querySelectorAll('button').forEach((button) => {
+      button.disabled = true;
+    });
+    selectedButton.classList.add('is-correct');
+    quizFeedback.textContent = `Correct. ${activeTool.explanation}`;
+    quizFeedback.hidden = false;
+    quizFeedback.classList.add('is-correct');
+    updateToolObjective();
+    lessonDone.hidden = false;
+    lessonDoneText.textContent = identifiedTools.size === tools.length ? 'Finish tool check' : 'Find the next instrument';
   }
 
   function closeLesson() {
     lessonCard.hidden = true;
-    if (lessonSeen) {
-      objectiveText.textContent = 'Introduction complete';
-      progressText.textContent = 'INTRODUCTION COMPLETE';
+  }
+
+  function continueLesson() {
+    if (currentPhase === 1 && lessonSeen) {
+      currentPhase = 2;
+      phaseLabel.textContent = 'PHASE 02 / 25';
+      lessonEyebrow.textContent = 'YOUR FIELD INSTRUMENT';
+      lessonTitle.textContent = 'A filament hypsometer';
+      lessonDescription.textContent = 'A hypsometer helps estimate the height of a tall object from the ground. Its sighting filament points toward the top, turning a hard-to-reach height into a measurement problem.';
+      lessonSubhead.textContent = 'THE IDEA';
+      lessonDetail.textContent = 'Measure the horizontal distance, sight the top to find its angle, then use trigonometry. No climbing required.';
+      lessonFormula.hidden = false;
+      formulaNote.hidden = false;
+      lessonDoneText.textContent = 'Got it — explore';
+      closeLesson();
+      updateToolObjective();
+      showToast('Phase 2: inspect the three field tools and choose each name.');
+      return;
     }
+
+    if (currentPhase !== 2 || !answerRevealed) return;
+    closeLesson();
+    if (identifiedTools.size === tools.length) {
+      phaseTwoComplete = true;
+      objectiveText.textContent = 'Tools identified · 3/3';
+      progressText.textContent = 'PHASE 02 COMPLETE';
+      showToast('Field tools identified. Ready for the next lesson.');
+      return;
+    }
+    updateToolObjective();
   }
 
   function showToast(message) {
@@ -336,8 +550,10 @@
       player.walkTime += elapsed;
     }
 
-    const nearInstrument = Math.abs(player.x - instrumentX) < 82;
-    interactionHint.hidden = !started || !nearInstrument || !lessonCard.hidden;
+    const nearbyTool = getNearbyTool();
+    interactionHint.hidden = !nearbyTool || !lessonCard.hidden;
+    interactionText.textContent = currentPhase === 1 ? 'Inspect the instrument' : 'Identify this field tool';
+    mobileInteract.setAttribute('aria-label', currentPhase === 1 ? 'Inspect instrument' : 'Identify field tool');
     drawScene(player.walkTime);
     requestAnimationFrame(update);
   }
@@ -353,8 +569,8 @@
   });
 
   lessonClose.addEventListener('click', closeLesson);
-  lessonDone.addEventListener('click', closeLesson);
-  document.getElementById('mobile-interact').addEventListener('click', openLesson);
+  lessonDone.addEventListener('click', continueLesson);
+  mobileInteract.addEventListener('click', openLesson);
 
   helpButton.addEventListener('click', () => {
     showToast('Walk with ← → or A / D. Stand beside the instrument and press E.');

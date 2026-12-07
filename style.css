@@ -191,7 +191,7 @@ h1 em { color: var(--mint); font-weight: 600; }
   background: rgba(13, 38, 37, .82);
   backdrop-filter: blur(8px);
 }
-.objective[hidden], .lesson-card[hidden], .mobile-controls[hidden], .interaction-hint[hidden] { display: none; }
+.objective[hidden], .lesson-card[hidden], .mobile-controls[hidden], .interaction-hint[hidden], .quiz-options[hidden], .quiz-feedback[hidden] { display: none; }
 .objective-icon { color: var(--mint); font-size: 18px; }
 .objective small, .objective strong { display: block; }
 .objective small { margin-bottom: 3px; color: #9fb3a5; font: 8px var(--mono); letter-spacing: .14em; }
@@ -239,10 +239,29 @@ h1 em { color: var(--mint); font-weight: 600; }
   background: rgba(200, 236, 172, .06);
   font: 16px var(--serif);
 }
+.formula[hidden], .lesson-button[hidden], .formula-note[hidden] { display: none; }
 .formula-equals, .formula-plus { color: var(--mint); }
 .formula sub { font: 10px var(--sans); }
 .lesson-card .formula-note { margin: 8px 0 15px; color: #91a79b; font-size: 10px; text-align: center; }
 .lesson-button { width: 100%; }
+.quiz-options { display: grid; grid-template-columns: 1fr; gap: 7px; margin-top: 15px; }
+.quiz-options button {
+  min-height: 39px;
+  padding: 8px 12px;
+  border: 1px solid rgba(226, 238, 222, .19);
+  border-radius: 3px;
+  color: #e4eee2;
+  background: rgba(226, 238, 222, .045);
+  cursor: pointer;
+  font-size: 11px;
+  text-align: left;
+  transition: background .15s ease, border-color .15s ease;
+}
+.quiz-options button:hover:not(:disabled) { border-color: rgba(200, 236, 172, .65); background: rgba(200, 236, 172, .1); }
+.quiz-options button:disabled { cursor: default; opacity: .58; }
+.quiz-options button.is-correct { border-color: var(--mint); color: var(--mint); background: rgba(200, 236, 172, .1); opacity: 1; }
+.quiz-feedback { margin: 12px 0 14px; color: #cbd9c8; font-size: 11px; line-height: 1.55; }
+.quiz-feedback.is-correct { color: var(--mint); }
 
 .interaction-hint {
   position: absolute;
@@ -311,7 +330,7 @@ kbd {
   .brand { gap: 7px; font-size: 8px; letter-spacing: .08em; }
   .brand-mark { font-size: 19px; }
   .topbar-right { gap: 9px; }
-  .chapter-label { font-size: 8px; letter-spacing: .06em; }
+  .chapter-label { max-width: 154px; font-size: 7px; letter-spacing: .04em; line-height: 1.5; text-align: right; }
   .chapter-divider { margin: 0 3px; }
   .sound-button { width: 26px; height: 26px; }
   .game-stage { min-height: 590px; max-height: none; margin: 12px 0 0; }
@@ -344,6 +363,9 @@ kbd {
   .lesson-rule { margin: 12px 0 10px; }
   .formula { min-height: 42px; margin-top: 10px; }
   .lesson-card .formula-note { margin: 6px 0 10px; }
+  .quiz-options { gap: 6px; margin-top: 10px; }
+  .quiz-options button { min-height: 35px; padding: 7px 10px; }
+  .quiz-feedback { margin: 8px 0 10px; font-size: 10px; }
   .lesson-button { min-height: 39px; }
   .scene-caption { right: 12px; bottom: 12px; gap: 6px; font-size: 7px; }
   .caption-rule { width: 14px; }

@@ -16,7 +16,7 @@
         <span>FIELD NOTES <strong> / THE CANOPY PATH</strong></span>
       </a>
       <div class="topbar-right">
-        <span class="chapter-label"><span class="status-dot"></span> LEVEL 01 <span class="chapter-divider">/</span> BASIC LEARNING</span>
+        <span class="chapter-label"><span class="status-dot"></span> LEVEL 01 <span class="chapter-divider">/</span> <span id="phase-label">PHASE 01 / 25</span> <span class="chapter-divider">/</span> BASIC LEARNING</span>
         <button class="sound-button" id="help-button" type="button" aria-label="Show controls">?</button>
       </div>
     </header>
@@ -46,25 +46,27 @@
       <section class="lesson-card" id="lesson-card" aria-live="polite" hidden>
         <div class="lesson-heading">
           <span class="lesson-icon" aria-hidden="true">⌁</span>
-          <span class="eyebrow">YOUR FIELD INSTRUMENT</span>
+          <span class="eyebrow" id="lesson-eyebrow">YOUR FIELD INSTRUMENT</span>
           <button class="lesson-close" id="lesson-close" type="button" aria-label="Close lesson">×</button>
         </div>
-        <h2>A filament hypsometer</h2>
-        <p>A hypsometer helps estimate the height of a tall object from the ground. Its sighting filament points toward the top, turning a hard-to-reach height into a measurement problem.</p>
+        <h2 id="lesson-title">A filament hypsometer</h2>
+        <p id="lesson-description">A hypsometer helps estimate the height of a tall object from the ground. Its sighting filament points toward the top, turning a hard-to-reach height into a measurement problem.</p>
         <div class="lesson-rule"></div>
-        <p class="lesson-subhead">THE IDEA</p>
-        <p class="lesson-detail">Measure the horizontal distance, sight the top to find its angle, then use trigonometry. No climbing required.</p>
-        <div class="formula" aria-label="Height equals distance times tangent of angle plus eye height">
+        <p class="lesson-subhead" id="lesson-subhead">THE IDEA</p>
+        <p class="lesson-detail" id="lesson-detail">Measure the horizontal distance, sight the top to find its angle, then use trigonometry. No climbing required.</p>
+        <div class="formula" id="lesson-formula" aria-label="Height equals distance times tangent of angle plus eye height">
           <span>H</span><span class="formula-equals">=</span><span>d · tan(θ)</span><span class="formula-plus">+</span><span>h<sub>eye</sub></span>
         </div>
-        <p class="formula-note">Total height = horizontal distance × tan(angle) + instrument height</p>
+        <p class="formula-note" id="formula-note">Total height = horizontal distance × tan(angle) + instrument height</p>
+        <div class="quiz-options" id="quiz-options" hidden aria-label="Choose the instrument name"></div>
+        <p class="quiz-feedback" id="quiz-feedback" role="status" aria-live="polite" hidden></p>
         <button class="primary-button lesson-button" id="lesson-done" type="button">
           <span>Got it — explore</span><span class="button-arrow" aria-hidden="true">→</span>
         </button>
       </section>
 
       <div class="interaction-hint" id="interaction-hint" hidden>
-        <kbd>E</kbd><span>Inspect the instrument</span>
+        <kbd>E</kbd><span id="interaction-text">Inspect the instrument</span>
       </div>
 
       <div class="mobile-controls" id="mobile-controls" hidden aria-label="Movement controls">
