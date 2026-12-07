@@ -114,6 +114,11 @@
     { target: 'lookout tower', readings: { distance: 32, angle: 29, eyeHeight: 1.7 } },
     { target: 'summit pine', readings: { distance: 30, angle: 34, eyeHeight: 1.6 } }
   ];
+  const multiObjectScenarios = [
+    { target: 'tall tree', readings: tallTreeReadings },
+    { target: 'lookout tower', readings: towerReadings },
+    { target: 'summit pine', readings: { distance: 30, angle: 35, eyeHeight: 1.6 } }
+  ];
   const timedChallengeDuration = 90;
   const tools = [
     {
@@ -166,6 +171,7 @@
   let phaseFifteenComplete = false;
   let phaseSixteenComplete = false;
   let phaseSeventeenComplete = false;
+  let phaseEighteenComplete = false;
   let measurementCorrect = false;
   let challengeCorrect = false;
   let streetlightCorrect = false;
@@ -184,6 +190,10 @@
   let timedChallengeRemaining = timedChallengeDuration;
   let timedChallengeExpired = false;
   let timedChallengeTimerId = null;
+  let multiObjectStep = 0;
+  let multiObjectCorrect = false;
+  let multiObjectComparisonCorrect = false;
+  const multiObjectResults = [];
   let activeMeasurement = smallTreeReadings;
   let frameTime = 0;
   let toastTimer;
@@ -243,8 +253,9 @@
     if (currentPhase >= 4) {
       const tallTreeTarget = currentPhase === 13
         || (currentPhase === 15 && anglePuzzleStep === 0)
-        || (currentPhase === 17 && timedChallengeStep !== 1);
-      const treeScale = tallTreeTarget ? .6 : currentPhase === 6 ? .62 : .5;
+        || (currentPhase === 17 && timedChallengeStep !== 1)
+        || (currentPhase === 18 && multiObjectStep !== 1);
+      const treeScale = currentPhase === 18 && multiObjectStep >= 2 ? .65 : tallTreeTarget ? .6 : currentPhase === 6 ? .62 : .5;
       context.translate(838, ground);
       context.scale(treeScale, treeScale);
       context.translate(-838, -ground);
@@ -895,6 +906,7 @@
       || currentPhase === 16
       || (currentPhase === 15 && anglePuzzleStep === 1)
       || (currentPhase === 17 && timedChallengeStep === 1)
+      || (currentPhase === 18 && multiObjectStep === 1)
     )) {
       drawLookoutTower();
     } else {
@@ -1662,6 +1674,138 @@
     startTimedChallengeTimer();
   }
 
+  function showMultiObjectMeasurement() {
+    const scenario = multiObjectScenarios[multiObjectStep];
+    activeMeasurement = scenario.readings;
+    objectiveText.textContent = 'Measure and compare the ridge targets';
+    progressText.textContent = `OBJECT SURVEY ${multiObjectStep + 1}/${multiObjectScenarios.length}`;
+    lessonTitle.textContent = `Measure the ${scenario.target}`;
+    lessonDescription.textContent = `Survey the ${scenario.target}: horizontal distance ${activeMeasurement.distance}.0 m, angle of elevation ${activeMeasurement.angle}°, and eye height ${activeMeasurement.eyeHeight.toFixed(1)} m.`;
+    lessonSubhead.textContent = `OBJECT ${multiObjectStep + 1} OF ${multiObjectScenarios.length}`;
+    lessonDetail.textContent = 'Calculate each target’s total height. You will compare all three measured heights at the end.';
+    canvas.setAttribute('aria-label', `Multi-object survey scene showing the ${scenario.target}`);
+    measurementQuestionLabel.firstChild.textContent = `Enter the ${scenario.target}’s total height `;
+    lessonFormula.hidden = false;
+    formulaNote.hidden = false;
+    formulaNote.textContent = 'H = d · tan(θ) + h_eye';
+    principleDemo.hidden = false;
+    measurementForm.hidden = false;
+    measurementHint.hidden = true;
+    measurementHintButton.textContent = 'Show a hint';
+    measurementSubmit.hidden = multiObjectCorrect;
+    distanceSlider.max = String(activeMeasurement.distance);
+    distanceSlider.value = String(activeMeasurement.distance);
+    distanceSlider.disabled = true;
+    angleSlider.value = String(activeMeasurement.angle);
+    angleSlider.disabled = true;
+    updatePrincipleDemo();
+    heightResult.hidden = !multiObjectCorrect;
+    measurementFeedback.hidden = !multiObjectCorrect;
+    quizOptions.hidden = true;
+    quizFeedback.hidden = true;
+    lessonDoneText.textContent = multiObjectStep < multiObjectScenarios.length - 1
+      ? 'Measure the next object'
+      : 'Compare all three objects';
+    lessonDone.hidden = !multiObjectCorrect;
+    timedChallengeTimer.hidden = true;
+    nextPhaseButton.hidden = true;
+    lessonCard.hidden = false;
+  }
+
+  function showMultiObjectComparison() {
+    const tallestIndex = multiObjectResults.indexOf(Math.max(...multiObjectResults));
+    const results = multiObjectScenarios.map((scenario, index) => `${scenario.target}: ${multiObjectResults[index].toFixed(1)} m`);
+    activeMeasurement = multiObjectScenarios[multiObjectScenarios.length - 1].readings;
+    objectiveText.textContent = 'Compare the three measured heights';
+    progressText.textContent = 'FIND THE TALLEST OBJECT';
+    lessonTitle.textContent = 'Which target is tallest?';
+    lessonDescription.textContent = `${results.join(' · ')}. Select the greatest total height.`;
+    lessonSubhead.textContent = 'FINAL MULTI-OBJECT PUZZLE';
+    lessonDetail.textContent = 'Compare the calculated total heights—not the rise above eye level.';
+    canvas.setAttribute('aria-label', 'Final comparison scene showing the summit pine and survey baseline');
+    lessonFormula.hidden = true;
+    formulaNote.hidden = true;
+    principleDemo.hidden = true;
+    measurementForm.hidden = true;
+    heightResult.hidden = true;
+    quizOptions.replaceChildren();
+    quizOptions.setAttribute('aria-label', 'Choose the tallest measured object');
+    for (let index = 0; index < multiObjectScenarios.length; index += 1) {
+      const scenario = multiObjectScenarios[index];
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = `${scenario.target} — ${multiObjectResults[index].toFixed(1)} m`;
+      button.disabled = multiObjectComparisonCorrect;
+      if (multiObjectComparisonCorrect && index === tallestIndex) button.classList.add('is-correct');
+      button.addEventListener('click', () => answerTallestObject(button, index, tallestIndex));
+      quizOptions.appendChild(button);
+    }
+    quizOptions.hidden = false;
+    quizFeedback.hidden = !multiObjectComparisonCorrect;
+    quizFeedback.classList.toggle('is-correct', multiObjectComparisonCorrect);
+    if (multiObjectComparisonCorrect) {
+      quizFeedback.textContent = `Correct. The ${multiObjectScenarios[tallestIndex].target} is tallest at ${multiObjectResults[tallestIndex].toFixed(1)} m.`;
+    } else {
+      quizFeedback.textContent = '';
+    }
+    lessonDoneText.textContent = 'Finish multi-object puzzle';
+    lessonDone.hidden = !multiObjectComparisonCorrect;
+    timedChallengeTimer.hidden = true;
+    nextPhaseButton.hidden = true;
+    lessonCard.hidden = false;
+  }
+
+  function beginMultiObjectPuzzle() {
+    if (!phaseSeventeenComplete || phaseEighteenComplete) return;
+    if (currentPhase !== 18) {
+      multiObjectStep = 0;
+      multiObjectCorrect = false;
+      multiObjectComparisonCorrect = false;
+      multiObjectResults.length = 0;
+      heightAnswer.value = '';
+    }
+    currentPhase = 18;
+    currentLevel = 3;
+    levelLabel.textContent = 'LEVEL 03';
+    levelSubtitle.textContent = 'PHYSICS CHALLENGE';
+    phaseLabel.textContent = 'PHASE 18 / 25';
+    siteLabel.textContent = 'FIELD SITE 05';
+    sceneLocation.textContent = 'CLOUDLINE LOOKOUT';
+    lessonEyebrow.textContent = 'LEVEL 03 · PHASE 18';
+    lessonDetail.textContent = 'Measure every target before comparing their total heights.';
+    lessonFormula.hidden = false;
+    formulaNote.hidden = false;
+    measurementFeedback.hidden = true;
+    nextPhaseButton.hidden = true;
+    timedChallengeTimer.hidden = true;
+    player.x = 455;
+    if (multiObjectStep < multiObjectScenarios.length) {
+      showMultiObjectMeasurement();
+    } else {
+      showMultiObjectComparison();
+    }
+  }
+
+  function answerTallestObject(selectedButton, selectedIndex, tallestIndex) {
+    if (multiObjectComparisonCorrect) return;
+    if (selectedIndex !== tallestIndex) {
+      quizFeedback.textContent = 'Not quite. Compare the three total heights, including each observer’s eye height.';
+      quizFeedback.hidden = false;
+      quizFeedback.classList.remove('is-correct');
+      return;
+    }
+
+    multiObjectComparisonCorrect = true;
+    quizOptions.querySelectorAll('button').forEach((button) => {
+      button.disabled = true;
+    });
+    selectedButton.classList.add('is-correct');
+    quizFeedback.textContent = `Correct. The ${multiObjectScenarios[tallestIndex].target} is tallest at ${multiObjectResults[tallestIndex].toFixed(1)} m.`;
+    quizFeedback.hidden = false;
+    quizFeedback.classList.add('is-correct');
+    lessonDone.hidden = false;
+  }
+
   function beginObservationPointChallenge() {
     if (!phaseEightComplete || phaseNineComplete) return;
     currentPhase = 9;
@@ -2022,6 +2166,11 @@
       nextPhaseButton.textContent = timedChallengeExpired ? 'Restart timed challenge →' : 'Resume timed challenge →';
       nextPhaseButton.hidden = false;
     }
+    if (currentPhase === 18 && !phaseEighteenComplete) {
+      objectiveText.textContent = 'Measure and compare the ridge targets';
+      nextPhaseButton.textContent = 'Continue multi-object puzzle →';
+      nextPhaseButton.hidden = false;
+    }
   }
 
   function checkTreeMeasurement(event) {
@@ -2052,10 +2201,12 @@
     tallTreeCorrect = currentPhase === 13;
     towerCorrect = currentPhase === 14;
     timedChallengeCorrect = currentPhase === 17;
+    multiObjectCorrect = currentPhase === 18;
+    if (multiObjectCorrect) multiObjectResults[multiObjectStep] = enteredHeight;
     heightResult.hidden = false;
-    const targetName = currentPhase === 7 ? 'streetlight' : currentPhase === 8 || currentPhase === 11 || currentPhase === 12 ? 'small building' : currentPhase === 13 ? 'tall tree' : currentPhase === 14 ? 'tower' : currentPhase === 17 ? timedChallengeScenarios[timedChallengeStep].target : 'small tree';
+    const targetName = currentPhase === 7 ? 'streetlight' : currentPhase === 8 || currentPhase === 11 || currentPhase === 12 ? 'small building' : currentPhase === 13 ? 'tall tree' : currentPhase === 14 ? 'tower' : currentPhase === 17 ? timedChallengeScenarios[timedChallengeStep].target : currentPhase === 18 ? multiObjectScenarios[multiObjectStep].target : 'small tree';
     const verticalRise = activeMeasurement.distance * Math.tan(activeMeasurement.angle * Math.PI / 180);
-    measurementFeedback.textContent = currentPhase === 11 || currentPhase === 12 || currentPhase === 13 || currentPhase === 14
+    measurementFeedback.textContent = currentPhase === 11 || currentPhase === 12 || currentPhase === 13 || currentPhase === 14 || currentPhase === 18
       ? `Correct. Rise = ${activeMeasurement.distance} × tan(${activeMeasurement.angle}°) ≈ ${verticalRise.toFixed(2)} m; add ${activeMeasurement.eyeHeight.toFixed(1)} m to get H ≈ ${expectedHeight.toFixed(2)} m, or ${expectedHeight.toFixed(1)} m.`
       : `Correct — the ${targetName} is about ${expectedHeight.toFixed(1)} m tall.`;
     measurementFeedback.hidden = false;
@@ -2270,10 +2421,39 @@
       stopTimedChallengeTimer();
       timedChallengeTimer.hidden = true;
       closeLesson();
-      nextPhaseButton.hidden = true;
       objectiveText.textContent = 'Timed physics challenge complete';
       progressText.textContent = 'PHASE 17 COMPLETE';
+      nextPhaseButton.textContent = 'Solve the multi-object puzzle →';
+      nextPhaseButton.hidden = false;
       showToast('All three height surveys completed before the clock ran out.');
+      return;
+    }
+
+    if (currentPhase === 18 && multiObjectCorrect && !phaseEighteenComplete) {
+      if (multiObjectStep < multiObjectScenarios.length - 1) {
+        multiObjectStep += 1;
+        multiObjectCorrect = false;
+        heightAnswer.value = '';
+        showMultiObjectMeasurement();
+        return;
+      }
+
+      multiObjectStep = multiObjectScenarios.length;
+      multiObjectCorrect = false;
+      multiObjectComparisonCorrect = false;
+      showMultiObjectComparison();
+      return;
+    }
+
+    if (currentPhase === 18 && multiObjectComparisonCorrect && !phaseEighteenComplete) {
+      const tallestIndex = multiObjectResults.indexOf(Math.max(...multiObjectResults));
+      const tallestTarget = multiObjectScenarios[tallestIndex].target;
+      phaseEighteenComplete = true;
+      closeLesson();
+      nextPhaseButton.hidden = true;
+      objectiveText.textContent = `Multi-object puzzle solved · ${tallestTarget} tallest`;
+      progressText.textContent = 'PHASE 18 COMPLETE';
+      showToast(`All three heights compared. The ${tallestTarget} is the tallest survey target.`);
       return;
     }
 
@@ -2439,7 +2619,15 @@
       return;
     }
     if (currentPhase === 17) {
-      beginTimedPhysicsChallenge();
+      if (phaseSeventeenComplete) {
+        beginMultiObjectPuzzle();
+      } else {
+        beginTimedPhysicsChallenge();
+      }
+      return;
+    }
+    if (currentPhase === 18) {
+      beginMultiObjectPuzzle();
       return;
     }
     if (currentPhase === 4) {
