@@ -119,6 +119,22 @@
     { target: 'lookout tower', readings: towerReadings },
     { target: 'summit pine', readings: { distance: 30, angle: 35, eyeHeight: 1.6 } }
   ];
+  const advancedSurveyReadings = { distance: 42, angle: 38, eyeHeight: 1.6 };
+  const advancedSurveyCheckReadings = { distance: 55, angle: 31, eyeHeight: 1.8 };
+  const advancedSurveyHeight = advancedSurveyReadings.distance
+    * Math.tan(advancedSurveyReadings.angle * Math.PI / 180)
+    + advancedSurveyReadings.eyeHeight;
+  const advancedSurveyRoundedHeight = Number(advancedSurveyHeight.toFixed(1));
+  const advancedSurveyAngle = Math.atan(
+    (advancedSurveyRoundedHeight - advancedSurveyCheckReadings.eyeHeight)
+      / advancedSurveyCheckReadings.distance
+  ) * 180 / Math.PI;
+  const advancedSurveyAngleAnswer = `${Math.round(advancedSurveyAngle)}°`;
+  const advancedSurveyAngleChoices = [
+    `${Math.round(advancedSurveyAngle) - 2}°`,
+    advancedSurveyAngleAnswer,
+    `${Math.round(advancedSurveyAngle) + 2}°`
+  ];
   const timedChallengeDuration = 90;
   const tools = [
     {
@@ -172,6 +188,7 @@
   let phaseSixteenComplete = false;
   let phaseSeventeenComplete = false;
   let phaseEighteenComplete = false;
+  let phaseNineteenComplete = false;
   let measurementCorrect = false;
   let challengeCorrect = false;
   let streetlightCorrect = false;
@@ -194,6 +211,9 @@
   let multiObjectCorrect = false;
   let multiObjectComparisonCorrect = false;
   const multiObjectResults = [];
+  let advancedChallengeStep = 0;
+  let advancedHeightCorrect = false;
+  let advancedAngleCorrect = false;
   let activeMeasurement = smallTreeReadings;
   let frameTime = 0;
   let toastTimer;
@@ -901,12 +921,13 @@
       context.fill();
     }
 
-    if (currentLevel === 3 && (
+    if (currentLevel >= 3 && (
       currentPhase === 14
       || currentPhase === 16
       || (currentPhase === 15 && anglePuzzleStep === 1)
       || (currentPhase === 17 && timedChallengeStep === 1)
       || (currentPhase === 18 && multiObjectStep === 1)
+      || currentPhase === 19
     )) {
       drawLookoutTower();
     } else {
@@ -1806,6 +1827,132 @@
     lessonDone.hidden = false;
   }
 
+  function showAdvancedHeightStep() {
+    activeMeasurement = advancedSurveyReadings;
+    objectiveText.textContent = 'Complete the advanced tower survey';
+    progressText.textContent = 'ADVANCED SURVEY 1/2';
+    lessonTitle.textContent = 'Find the observatory height';
+    lessonDescription.textContent = `From station A, the observatory is ${activeMeasurement.distance}.0 m away. The sighting angle is ${activeMeasurement.angle}°, and your eye height is ${activeMeasurement.eyeHeight.toFixed(1)} m.`;
+    lessonSubhead.textContent = 'FIRST-STATION MEASUREMENT';
+    lessonDetail.textContent = 'Calculate the tower’s total height using the tangent ratio, including the observer’s eye height.';
+    canvas.setAttribute('aria-label', 'High ridge observatory tower with the first survey baseline and sightline');
+    measurementQuestionLabel.firstChild.textContent = 'Calculate the observatory’s total height ';
+    lessonFormula.hidden = false;
+    formulaNote.hidden = false;
+    formulaNote.textContent = 'H = d · tan(θ) + h_eye';
+    principleDemo.hidden = false;
+    measurementForm.hidden = false;
+    measurementHint.hidden = true;
+    measurementHintButton.textContent = 'Show a hint';
+    measurementSubmit.hidden = advancedHeightCorrect;
+    distanceSlider.max = String(activeMeasurement.distance);
+    distanceSlider.value = String(activeMeasurement.distance);
+    distanceSlider.disabled = true;
+    angleSlider.value = String(activeMeasurement.angle);
+    angleSlider.disabled = true;
+    updatePrincipleDemo();
+    heightResult.hidden = !advancedHeightCorrect;
+    measurementFeedback.hidden = !advancedHeightCorrect;
+    quizOptions.hidden = true;
+    quizFeedback.hidden = true;
+    lessonDoneText.textContent = 'Verify from the second station';
+    lessonDone.hidden = !advancedHeightCorrect;
+    timedChallengeTimer.hidden = true;
+    nextPhaseButton.hidden = true;
+    lessonCard.hidden = false;
+  }
+
+  function showAdvancedAngleStep() {
+    activeMeasurement = advancedSurveyCheckReadings;
+    objectiveText.textContent = 'Verify the tower from a second station';
+    progressText.textContent = 'ADVANCED SURVEY 2/2';
+    lessonTitle.textContent = 'Cross-check the height';
+    lessonDescription.textContent = `Your first station gave a tower height of ${advancedSurveyRoundedHeight.toFixed(1)} m. At station B, the horizontal distance is ${activeMeasurement.distance}.0 m and your eye height is ${activeMeasurement.eyeHeight.toFixed(1)} m. Which angle should the filament show?`;
+    lessonSubhead.textContent = 'SECOND-STATION VERIFICATION';
+    lessonDetail.textContent = 'Use inverse tangent with the tower height above the observer. Choose the closest whole-degree reading.';
+    canvas.setAttribute('aria-label', 'High ridge observatory tower with the second survey baseline and sightline');
+    lessonFormula.hidden = true;
+    formulaNote.hidden = false;
+    formulaNote.textContent = 'θ = tan⁻¹((H − h_eye) ÷ d)';
+    principleDemo.hidden = false;
+    measurementForm.hidden = true;
+    measurementHint.hidden = true;
+    heightResult.hidden = true;
+    distanceSlider.max = String(activeMeasurement.distance);
+    distanceSlider.value = String(activeMeasurement.distance);
+    distanceSlider.disabled = true;
+    angleSlider.value = String(activeMeasurement.angle);
+    angleSlider.disabled = true;
+    updatePrincipleDemo();
+    quizOptions.replaceChildren();
+    quizOptions.setAttribute('aria-label', 'Choose the second-station angle of elevation');
+    for (const choice of advancedSurveyAngleChoices) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = choice;
+      button.disabled = advancedAngleCorrect;
+      if (advancedAngleCorrect && choice === advancedSurveyAngleAnswer) button.classList.add('is-correct');
+      button.addEventListener('click', () => answerAdvancedSurveyAngle(button, choice));
+      quizOptions.appendChild(button);
+    }
+    quizOptions.hidden = false;
+    quizFeedback.classList.toggle('is-correct', advancedAngleCorrect);
+    quizFeedback.hidden = !advancedAngleCorrect;
+    quizFeedback.textContent = advancedAngleCorrect
+      ? `Correct. θ = tan⁻¹((${advancedSurveyRoundedHeight.toFixed(1)} − ${activeMeasurement.eyeHeight.toFixed(1)}) ÷ ${activeMeasurement.distance}) ≈ ${advancedSurveyAngle.toFixed(1)}°, so ${advancedSurveyAngleAnswer} is the closest reading.`
+      : '';
+    lessonDoneText.textContent = 'Finish advanced challenge';
+    lessonDone.hidden = !advancedAngleCorrect;
+    timedChallengeTimer.hidden = true;
+    nextPhaseButton.hidden = true;
+    lessonCard.hidden = false;
+  }
+
+  function beginAdvancedChallenge() {
+    if (!phaseEighteenComplete || phaseNineteenComplete) return;
+    if (currentPhase !== 19) {
+      advancedChallengeStep = 0;
+      advancedHeightCorrect = false;
+      advancedAngleCorrect = false;
+      heightAnswer.value = '';
+    }
+    currentPhase = 19;
+    currentLevel = 4;
+    levelLabel.textContent = 'LEVEL 04';
+    levelSubtitle.textContent = 'ADVANCED EXPEDITION';
+    phaseLabel.textContent = 'PHASE 19 / 25';
+    siteLabel.textContent = 'FIELD SITE 06';
+    sceneLocation.textContent = 'HIGH RIDGE OBSERVATORY';
+    lessonEyebrow.textContent = 'LEVEL 04 · PHASE 19';
+    player.x = 455;
+    timedChallengeTimer.hidden = true;
+    if (advancedChallengeStep === 0) {
+      showAdvancedHeightStep();
+    } else {
+      showAdvancedAngleStep();
+    }
+  }
+
+  function answerAdvancedSurveyAngle(selectedButton, choice) {
+    if (advancedAngleCorrect) return;
+    if (choice !== advancedSurveyAngleAnswer) {
+      quizFeedback.textContent = 'Not quite. Use the tower height minus eye height as the vertical rise, then apply inverse tangent.';
+      quizFeedback.hidden = false;
+      quizFeedback.classList.remove('is-correct');
+      return;
+    }
+
+    advancedAngleCorrect = true;
+    quizOptions.querySelectorAll('button').forEach((button) => {
+      button.disabled = true;
+    });
+    selectedButton.classList.add('is-correct');
+    quizFeedback.textContent = `Correct. θ = tan⁻¹((${advancedSurveyRoundedHeight.toFixed(1)} − ${advancedSurveyCheckReadings.eyeHeight.toFixed(1)}) ÷ ${advancedSurveyCheckReadings.distance}) ≈ ${advancedSurveyAngle.toFixed(1)}°, so ${advancedSurveyAngleAnswer} is the closest reading.`;
+    quizFeedback.hidden = false;
+    quizFeedback.classList.add('is-correct');
+    lessonDone.hidden = false;
+  }
+
   function beginObservationPointChallenge() {
     if (!phaseEightComplete || phaseNineComplete) return;
     currentPhase = 9;
@@ -2171,6 +2318,11 @@
       nextPhaseButton.textContent = 'Continue multi-object puzzle →';
       nextPhaseButton.hidden = false;
     }
+    if (currentPhase === 19 && !phaseNineteenComplete) {
+      objectiveText.textContent = 'Complete the advanced tower survey';
+      nextPhaseButton.textContent = 'Continue advanced challenge →';
+      nextPhaseButton.hidden = false;
+    }
   }
 
   function checkTreeMeasurement(event) {
@@ -2203,10 +2355,11 @@
     timedChallengeCorrect = currentPhase === 17;
     multiObjectCorrect = currentPhase === 18;
     if (multiObjectCorrect) multiObjectResults[multiObjectStep] = enteredHeight;
+    advancedHeightCorrect = currentPhase === 19 && advancedChallengeStep === 0;
     heightResult.hidden = false;
-    const targetName = currentPhase === 7 ? 'streetlight' : currentPhase === 8 || currentPhase === 11 || currentPhase === 12 ? 'small building' : currentPhase === 13 ? 'tall tree' : currentPhase === 14 ? 'tower' : currentPhase === 17 ? timedChallengeScenarios[timedChallengeStep].target : currentPhase === 18 ? multiObjectScenarios[multiObjectStep].target : 'small tree';
+    const targetName = currentPhase === 7 ? 'streetlight' : currentPhase === 8 || currentPhase === 11 || currentPhase === 12 ? 'small building' : currentPhase === 13 ? 'tall tree' : currentPhase === 14 ? 'tower' : currentPhase === 17 ? timedChallengeScenarios[timedChallengeStep].target : currentPhase === 18 ? multiObjectScenarios[multiObjectStep].target : currentPhase === 19 ? 'observatory' : 'small tree';
     const verticalRise = activeMeasurement.distance * Math.tan(activeMeasurement.angle * Math.PI / 180);
-    measurementFeedback.textContent = currentPhase === 11 || currentPhase === 12 || currentPhase === 13 || currentPhase === 14 || currentPhase === 18
+    measurementFeedback.textContent = currentPhase === 11 || currentPhase === 12 || currentPhase === 13 || currentPhase === 14 || currentPhase === 18 || currentPhase === 19
       ? `Correct. Rise = ${activeMeasurement.distance} × tan(${activeMeasurement.angle}°) ≈ ${verticalRise.toFixed(2)} m; add ${activeMeasurement.eyeHeight.toFixed(1)} m to get H ≈ ${expectedHeight.toFixed(2)} m, or ${expectedHeight.toFixed(1)} m.`
       : `Correct — the ${targetName} is about ${expectedHeight.toFixed(1)} m tall.`;
     measurementFeedback.hidden = false;
@@ -2450,10 +2603,30 @@
       const tallestTarget = multiObjectScenarios[tallestIndex].target;
       phaseEighteenComplete = true;
       closeLesson();
-      nextPhaseButton.hidden = true;
       objectiveText.textContent = `Multi-object puzzle solved · ${tallestTarget} tallest`;
       progressText.textContent = 'PHASE 18 COMPLETE';
+      nextPhaseButton.textContent = 'Begin advanced challenge →';
+      nextPhaseButton.hidden = false;
       showToast(`All three heights compared. The ${tallestTarget} is the tallest survey target.`);
+      return;
+    }
+
+    if (currentPhase === 19 && advancedHeightCorrect && !phaseNineteenComplete) {
+      if (advancedChallengeStep === 0) {
+        advancedChallengeStep = 1;
+        heightAnswer.value = '';
+        showAdvancedAngleStep();
+        return;
+      }
+
+      if (advancedAngleCorrect) {
+        phaseNineteenComplete = true;
+        closeLesson();
+        nextPhaseButton.hidden = true;
+        objectiveText.textContent = 'Advanced survey complete · observatory verified';
+        progressText.textContent = 'PHASE 19 COMPLETE';
+        showToast('Two survey stations agree: the observatory is about 34.4 m tall.');
+      }
       return;
     }
 
@@ -2627,7 +2800,15 @@
       return;
     }
     if (currentPhase === 18) {
-      beginMultiObjectPuzzle();
+      if (phaseEighteenComplete) {
+        beginAdvancedChallenge();
+      } else {
+        beginMultiObjectPuzzle();
+      }
+      return;
+    }
+    if (currentPhase === 19) {
+      beginAdvancedChallenge();
       return;
     }
     if (currentPhase === 4) {
