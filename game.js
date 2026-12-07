@@ -106,6 +106,7 @@
   let phaseSixComplete = false;
   let phaseSevenComplete = false;
   let phaseEightComplete = false;
+  let phaseNineComplete = false;
   let measurementCorrect = false;
   let challengeCorrect = false;
   let streetlightCorrect = false;
@@ -232,11 +233,17 @@
   function drawInstrument() {
     const baseY = 462;
     const targetX = currentPhase >= 4 ? getMeasurementTargetX() : instrumentX + 52;
+    const eyeY = currentLevel === 2 ? getMeasurementEyeY() : 397;
     const targetY = currentPhase >= 4
-      ? 397 - (targetX - instrumentX) * Math.tan(activeMeasurement.angle * Math.PI / 180)
+      ? eyeY - (targetX - instrumentX) * Math.tan(activeMeasurement.angle * Math.PI / 180)
       : 293;
     context.save();
-    if (currentLevel === 2) context.translate(0, getMeasurementEyeY() - 397);
+    if (currentLevel === 2) {
+      const verticalScale = (470 - eyeY) / (470 - 397);
+      context.translate(0, 470);
+      context.scale(1, verticalScale);
+      context.translate(0, -470);
+    }
     context.strokeStyle = '#d1c8a9';
     context.lineWidth = 3;
     context.lineCap = 'round';
@@ -255,17 +262,6 @@
     context.fillStyle = '#375646';
     roundedRect(instrumentX - 12, 391, 24, 13, 2);
     context.fill();
-    context.strokeStyle = '#c8ecac';
-    context.lineWidth = 1.5;
-    context.beginPath();
-    context.moveTo(instrumentX + 1, 397);
-    context.lineTo(targetX, targetY);
-    context.stroke();
-    context.fillStyle = '#e8d59b';
-    context.beginPath();
-    context.arc(targetX, targetY, 3, 0, Math.PI * 2);
-    context.fill();
-
     context.fillStyle = 'rgba(15, 39, 39, .78)';
     roundedRect(instrumentX - 45, 468, 90, 21, 3);
     context.fill();
@@ -273,6 +269,19 @@
     context.font = '9px monospace';
     context.textAlign = 'center';
     context.fillText('SIGHTING SCOPE', instrumentX, 482);
+    context.restore();
+
+    context.save();
+    context.strokeStyle = '#c8ecac';
+    context.lineWidth = 1.5;
+    context.beginPath();
+    context.moveTo(instrumentX + 1, eyeY);
+    context.lineTo(targetX, targetY);
+    context.stroke();
+    context.fillStyle = '#e8d59b';
+    context.beginPath();
+    context.arc(targetX, targetY, 3, 0, Math.PI * 2);
+    context.fill();
     context.restore();
   }
 
@@ -552,6 +561,7 @@
     context.fill();
     if (currentPhase >= 8) {
       drawSmallBuilding();
+      if (currentPhase >= 9) drawObservationMarkers();
     } else {
       context.fillStyle = 'rgba(17, 39, 43, .82)';
       roundedRect(746, 221, 130, 23, 3);
@@ -597,6 +607,55 @@
     context.font = '8px monospace';
     context.textAlign = 'center';
     context.fillText('SMALL BUILDING', 750, 320);
+    context.restore();
+  }
+
+  function drawObservationMarkers() {
+    context.save();
+    context.fillStyle = 'rgba(126, 112, 82, .72)';
+    context.beginPath();
+    context.moveTo(255, 438);
+    context.lineTo(351, 455);
+    context.lineTo(351, 468);
+    context.lineTo(255, 468);
+    context.closePath();
+    context.fill();
+
+    context.fillStyle = '#6f775d';
+    roundedRect(650, 435, 43, 28, 4);
+    context.fill();
+    context.fillStyle = '#71845b';
+    for (const [x, y, radius] of [[661, 433, 11], [676, 430, 12], [687, 435, 9]]) {
+      context.beginPath();
+      context.arc(x, y, radius, 0, Math.PI * 2);
+      context.fill();
+    }
+
+    const markers = [
+      { label: 'A', x: 305, y: 458, correct: false },
+      { label: 'B', x: 500, y: 462, correct: true },
+      { label: 'C', x: 620, y: 462, correct: false }
+    ];
+    for (const marker of markers) {
+      const selected = phaseNineComplete && marker.correct;
+      const color = selected ? '#c8ecac' : '#f0d48d';
+      context.strokeStyle = color;
+      context.fillStyle = 'rgba(17, 39, 43, .9)';
+      context.lineWidth = 2;
+      context.beginPath();
+      context.moveTo(marker.x, marker.y - 7);
+      context.lineTo(marker.x, marker.y - 24);
+      context.stroke();
+      context.beginPath();
+      context.arc(marker.x, marker.y - 34, 11, 0, Math.PI * 2);
+      context.fill();
+      context.stroke();
+      context.fillStyle = color;
+      context.font = '10px monospace';
+      context.textAlign = 'center';
+      context.textBaseline = 'middle';
+      context.fillText(marker.label, marker.x, marker.y - 34);
+    }
     context.restore();
   }
 
@@ -897,6 +956,55 @@
     lessonCard.hidden = false;
   }
 
+  function beginObservationPointChallenge() {
+    if (!phaseEightComplete || phaseNineComplete) return;
+    currentPhase = 9;
+    currentLevel = 2;
+    levelLabel.textContent = 'LEVEL 02';
+    levelSubtitle.textContent = 'MEASUREMENT ADVENTURE';
+    phaseLabel.textContent = 'PHASE 09 / 25';
+    siteLabel.textContent = 'FIELD SITE 03';
+    sceneLocation.textContent = 'NORTH CAMPUS COURT';
+    canvas.setAttribute('aria-label', 'Campus scene with three possible observation points around a small building');
+    objectiveText.textContent = 'Find the correct observation point';
+    progressText.textContent = 'CHOOSE A CLEAR SURVEY POINT';
+    lessonEyebrow.textContent = 'LEVEL 02 · PHASE 09';
+    lessonTitle.textContent = 'Where should you stand?';
+    lessonDescription.textContent = 'Choose the point that gives a level horizontal baseline and a clear view of both the roof and the base.';
+    lessonSubhead.textContent = 'COMPARE THE MARKED POINTS';
+    lessonDetail.textContent = 'Look for level ground, a measurable horizontal distance, and an unobstructed line of sight.';
+    lessonFormula.hidden = true;
+    formulaNote.hidden = true;
+    principleDemo.hidden = true;
+    heightResult.hidden = true;
+    measurementForm.hidden = true;
+    quizOptions.replaceChildren();
+    quizOptions.setAttribute('aria-label', 'Choose the correct observation point');
+    quizOptions.hidden = false;
+    quizFeedback.textContent = '';
+    quizFeedback.classList.remove('is-correct');
+    quizFeedback.hidden = true;
+    lessonDone.hidden = true;
+    lessonDoneText.textContent = 'Finish observation point check';
+    answerRevealed = false;
+    nextPhaseButton.hidden = true;
+
+    const points = [
+      'A — Sloped curb: distance measured along the slope is not a horizontal baseline.',
+      'B — Level sidewalk: clear sightline to the roof and base, with room to measure horizontally.',
+      'C — Beside the planter: the building’s base is partly blocked.'
+    ];
+    for (const point of points) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = point;
+      button.addEventListener('click', () => answerObservationPoint(button, point));
+      quizOptions.appendChild(button);
+    }
+
+    lessonCard.hidden = false;
+  }
+
   function beginElevationLesson() {
     if (!phaseFourComplete || phaseFiveComplete) return;
     currentPhase = 5;
@@ -1033,6 +1141,26 @@
     lessonDone.hidden = false;
   }
 
+  function answerObservationPoint(selectedButton, choice) {
+    if (answerRevealed) return;
+    if (!choice.startsWith('B —')) {
+      quizFeedback.textContent = 'Not quite. The best point has level ground and an unobstructed view of both the top and the base.';
+      quizFeedback.hidden = false;
+      quizFeedback.classList.remove('is-correct');
+      return;
+    }
+
+    answerRevealed = true;
+    quizOptions.querySelectorAll('button').forEach((button) => {
+      button.disabled = true;
+    });
+    selectedButton.classList.add('is-correct');
+    quizFeedback.textContent = 'Correct — point B is level, clear of obstacles, and suitable for measuring a horizontal baseline.';
+    quizFeedback.hidden = false;
+    quizFeedback.classList.add('is-correct');
+    lessonDone.hidden = false;
+  }
+
   function closeLesson() {
     lessonCard.hidden = true;
     if (currentPhase === 3 && !phaseThreeComplete) {
@@ -1063,6 +1191,11 @@
     if (currentPhase === 8 && !phaseEightComplete) {
       objectiveText.textContent = 'Small building measurement';
       nextPhaseButton.textContent = 'Continue building measurement →';
+      nextPhaseButton.hidden = false;
+    }
+    if (currentPhase === 9 && !phaseNineComplete) {
+      objectiveText.textContent = 'Choose a clear observation point';
+      nextPhaseButton.textContent = 'Continue observation point check →';
       nextPhaseButton.hidden = false;
     }
   }
@@ -1176,10 +1309,21 @@
     if (currentPhase === 8 && buildingCorrect && !phaseEightComplete) {
       phaseEightComplete = true;
       closeLesson();
-      nextPhaseButton.hidden = true;
       objectiveText.textContent = `Small building measured · ${heightValue.textContent}`;
       progressText.textContent = 'PHASE 08 COMPLETE';
+      nextPhaseButton.textContent = 'Find the correct observation point →';
+      nextPhaseButton.hidden = false;
       showToast('Small building measured. Your height calculation is complete.');
+      return;
+    }
+
+    if (currentPhase === 9 && answerRevealed && !phaseNineComplete) {
+      phaseNineComplete = true;
+      closeLesson();
+      nextPhaseButton.hidden = true;
+      objectiveText.textContent = 'Correct observation point: B';
+      progressText.textContent = 'PHASE 09 COMPLETE';
+      showToast('Point B is the safe, level survey position.');
       return;
     }
 
@@ -1272,8 +1416,16 @@
       beginStreetlightChallenge();
       return;
     }
+    if (currentPhase === 8 && phaseEightComplete) {
+      beginObservationPointChallenge();
+      return;
+    }
     if (currentPhase === 8) {
       beginBuildingChallenge();
+      return;
+    }
+    if (currentPhase === 9) {
+      beginObservationPointChallenge();
       return;
     }
     if (currentPhase === 4) {
