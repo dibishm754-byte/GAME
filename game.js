@@ -56,6 +56,8 @@
   const sceneWidth = 1000;
   const sceneHeight = 600;
   const instrumentX = 455;
+  const smallTreeReadings = { distance: 6, angle: 22, eyeHeight: 1.6 };
+  const challengeReadings = { distance: 8, angle: 28, eyeHeight: 1.5 };
   const tools = [
     {
       id: 'clinometer',
@@ -94,7 +96,10 @@
   let phaseThreeComplete = false;
   let phaseFourComplete = false;
   let phaseFiveComplete = false;
+  let phaseSixComplete = false;
   let measurementCorrect = false;
+  let challengeCorrect = false;
+  let activeMeasurement = smallTreeReadings;
   let frameTime = 0;
   let toastTimer;
 
@@ -152,7 +157,7 @@
     context.save();
     if (currentPhase >= 4) {
       context.translate(838, ground);
-      context.scale(.5, .5);
+      context.scale(currentPhase === 6 ? .62 : .5, currentPhase === 6 ? .62 : .5);
       context.translate(-838, -ground);
     }
     context.fillStyle = '#73573c';
@@ -228,11 +233,20 @@
     context.lineWidth = 1.5;
     context.beginPath();
     context.moveTo(instrumentX + 1, 397);
-    context.lineTo(currentPhase >= 4 ? 838 : instrumentX + 52, currentPhase >= 4 ? 247 : 293);
+    context.lineTo(
+      currentPhase >= 4 ? 838 : instrumentX + 52,
+      currentPhase >= 4 ? 397 - (838 - instrumentX) * Math.tan(activeMeasurement.angle * Math.PI / 180) : 293
+    );
     context.stroke();
     context.fillStyle = '#e8d59b';
     context.beginPath();
-    context.arc(currentPhase >= 4 ? 838 : instrumentX + 52, currentPhase >= 4 ? 247 : 293, 3, 0, Math.PI * 2);
+    context.arc(
+      currentPhase >= 4 ? 838 : instrumentX + 52,
+      currentPhase >= 4 ? 397 - (838 - instrumentX) * Math.tan(activeMeasurement.angle * Math.PI / 180) : 293,
+      3,
+      0,
+      Math.PI * 2
+    );
     context.fill();
 
     context.fillStyle = 'rgba(15, 39, 39, .78)';
@@ -333,7 +347,7 @@
     context.fillStyle = '#edf2e8';
     context.font = '9px monospace';
     context.textAlign = 'center';
-    context.fillText('6.0 m', 647.5, 533);
+    context.fillText(`${activeMeasurement.distance.toFixed(1)} m`, 647.5, 533);
     context.restore();
   }
 
@@ -347,7 +361,7 @@
     const scale = 5;
     const treeX = observerX + distance * scale;
     const topY = eyeY - distance * scale * Math.tan(radians);
-    const height = distance * Math.tan(radians) + 1.6;
+    const height = distance * Math.tan(radians) + activeMeasurement.eyeHeight;
     const arcX = observerX + 20 * Math.cos(radians);
     const arcY = eyeY - 20 * Math.sin(radians);
     const angleLabelX = observerX + 28 * Math.cos(radians / 2);
@@ -574,7 +588,9 @@
 
   function beginTreeMeasurement() {
     if (!phaseThreeComplete || phaseFourComplete) return;
+    if (currentPhase !== 4) heightAnswer.value = '';
     currentPhase = 4;
+    activeMeasurement = smallTreeReadings;
     phaseLabel.textContent = 'PHASE 04 / 25';
     objectiveText.textContent = 'Measure the small tree';
     progressText.textContent = 'SMALL TREE SURVEY';
@@ -602,6 +618,42 @@
     measurementSubmit.hidden = measurementCorrect;
     lessonDone.hidden = !measurementCorrect;
     lessonDoneText.textContent = 'Finish measurement';
+    nextPhaseButton.hidden = true;
+    lessonCard.hidden = false;
+  }
+
+  function beginBasicMeasurementChallenge() {
+    if (!phaseFiveComplete || phaseSixComplete) return;
+    if (currentPhase !== 6) heightAnswer.value = '';
+    currentPhase = 6;
+    activeMeasurement = challengeReadings;
+    phaseLabel.textContent = 'PHASE 06 / 25';
+    objectiveText.textContent = 'Complete the basic measurement challenge';
+    progressText.textContent = 'BASIC MEASUREMENT CHALLENGE';
+    lessonEyebrow.textContent = 'LEVEL 01 · PHASE 06';
+    lessonTitle.textContent = 'Measure the next tree';
+    lessonDescription.textContent = 'A second tree stands 8.0 m from the survey point. The filament sights its top at 28°. Your eye is 1.5 m above the ground.';
+    lessonSubhead.textContent = 'PUT IT ALL TOGETHER';
+    lessonDetail.textContent = 'Use the measured horizontal distance, angle of elevation, and eye height to calculate the total tree height.';
+    formulaNote.textContent = 'Calculate H = d · tan(θ) + h_eye, then enter your estimate in metres.';
+    lessonFormula.hidden = false;
+    formulaNote.hidden = false;
+    principleDemo.hidden = false;
+    measurementForm.hidden = false;
+    measurementFeedback.hidden = true;
+    measurementHint.hidden = true;
+    measurementHintButton.textContent = 'Show a hint';
+    measurementSubmit.hidden = challengeCorrect;
+    distanceSlider.value = String(activeMeasurement.distance);
+    distanceSlider.disabled = true;
+    angleSlider.value = String(activeMeasurement.angle);
+    angleSlider.disabled = true;
+    updatePrincipleDemo();
+    heightResult.hidden = !challengeCorrect;
+    quizOptions.hidden = true;
+    quizFeedback.hidden = true;
+    lessonDone.hidden = !challengeCorrect;
+    lessonDoneText.textContent = 'Complete the challenge';
     nextPhaseButton.hidden = true;
     lessonCard.hidden = false;
   }
@@ -759,6 +811,11 @@
       nextPhaseButton.textContent = 'Continue angle lesson →';
       nextPhaseButton.hidden = false;
     }
+    if (currentPhase === 6 && !phaseSixComplete) {
+      objectiveText.textContent = 'Basic measurement challenge';
+      nextPhaseButton.textContent = 'Continue measurement challenge →';
+      nextPhaseButton.hidden = false;
+    }
   }
 
   function checkTreeMeasurement(event) {
@@ -772,15 +829,17 @@
       return;
     }
 
-    const expectedHeight = 6 * Math.tan(22 * Math.PI / 180) + 1.6;
+    const expectedHeight = activeMeasurement.distance * Math.tan(activeMeasurement.angle * Math.PI / 180) + activeMeasurement.eyeHeight;
     if (Math.abs(enteredHeight - expectedHeight) > .15) {
-      measurementFeedback.textContent = 'Not quite. Find the vertical rise with 6 × tan(22°), then add the 1.6 m eye height.';
+      measurementFeedback.textContent = `Not quite. Find the vertical rise with ${activeMeasurement.distance} × tan(${activeMeasurement.angle}°), then add the ${activeMeasurement.eyeHeight} m eye height.`;
       measurementFeedback.hidden = false;
       measurementFeedback.classList.remove('is-correct');
       return;
     }
 
-    measurementCorrect = true;
+    const isChallenge = currentPhase === 6;
+    measurementCorrect = !isChallenge;
+    challengeCorrect = isChallenge;
     heightResult.hidden = false;
     measurementFeedback.textContent = `Correct — the small tree is about ${expectedHeight.toFixed(1)} m tall.`;
     measurementFeedback.hidden = false;
@@ -833,10 +892,21 @@
     if (currentPhase === 5 && answerRevealed && !phaseFiveComplete) {
       phaseFiveComplete = true;
       closeLesson();
-      nextPhaseButton.hidden = true;
       objectiveText.textContent = 'Angle of elevation understood';
       progressText.textContent = 'PHASE 05 COMPLETE';
+      nextPhaseButton.textContent = 'Complete basic measurement challenge →';
+      nextPhaseButton.hidden = false;
       showToast('The angle of elevation is measured from the horizontal.');
+      return;
+    }
+
+    if (currentPhase === 6 && challengeCorrect && !phaseSixComplete) {
+      phaseSixComplete = true;
+      closeLesson();
+      nextPhaseButton.hidden = true;
+      objectiveText.textContent = `Basic measurement complete · ${heightValue.textContent}`;
+      progressText.textContent = 'PHASE 06 COMPLETE';
+      showToast('Basic measurement challenge complete.');
       return;
     }
 
@@ -905,8 +975,16 @@
       beginElevationLesson();
       return;
     }
+    if (currentPhase === 5 && phaseFiveComplete) {
+      beginBasicMeasurementChallenge();
+      return;
+    }
     if (currentPhase === 5) {
       beginElevationLesson();
+      return;
+    }
+    if (currentPhase === 6) {
+      beginBasicMeasurementChallenge();
       return;
     }
     if (currentPhase === 4) {
