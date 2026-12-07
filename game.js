@@ -65,6 +65,7 @@
   const challengeReadings = { distance: 8, angle: 28, eyeHeight: 1.5 };
   const streetlightReadings = { distance: 12, angle: 30, eyeHeight: 1.6 };
   const buildingReadings = { distance: 15, angle: 20, eyeHeight: 1.6 };
+  const puzzleReadings = { distance: 18, angle: 24, eyeHeight: 1.5 };
   const tools = [
     {
       id: 'clinometer',
@@ -110,11 +111,14 @@
   let phaseNineComplete = false;
   let phaseTenComplete = false;
   let phaseElevenComplete = false;
+  let phaseTwelveComplete = false;
   let measurementCorrect = false;
   let challengeCorrect = false;
   let streetlightCorrect = false;
   let buildingCorrect = false;
   let calculationCorrect = false;
+  let puzzleFormulaChosen = false;
+  let puzzleCalculationCorrect = false;
   let activeMeasurement = smallTreeReadings;
   let frameTime = 0;
   let toastTimer;
@@ -591,17 +595,18 @@
   }
 
   function drawSmallBuilding() {
+    const roofY = currentPhase >= 12 ? 314 : 325;
     context.save();
     context.fillStyle = '#38494d';
-    context.fillRect(689, 325, 122, 10);
+    context.fillRect(689, roofY, 122, 10);
     context.fillStyle = '#a59b83';
-    context.fillRect(696, 335, 108, 135);
+    context.fillRect(696, roofY + 10, 108, 470 - (roofY + 10));
     context.fillStyle = '#827e70';
-    context.fillRect(785, 335, 19, 135);
+    context.fillRect(785, roofY + 10, 19, 470 - (roofY + 10));
     context.fillStyle = 'rgba(244, 215, 150, .82)';
     for (let row = 0; row < 3; row += 1) {
       for (let column = 0; column < 2; column += 1) {
-        context.fillRect(711 + column * 43, 349 + row * 28, 17, 15);
+        context.fillRect(711 + column * 43, roofY + 24 + row * 28, 17, 15);
       }
     }
     context.fillStyle = '#3a4b4d';
@@ -609,12 +614,12 @@
     context.fillStyle = '#c9bd9a';
     context.fillRect(741, 424, 20, 3);
     context.fillStyle = 'rgba(17, 39, 43, .82)';
-    roundedRect(704, 308, 92, 18, 3);
+    roundedRect(704, roofY - 17, 92, 18, 3);
     context.fill();
     context.fillStyle = '#e8ead7';
     context.font = '8px monospace';
     context.textAlign = 'center';
-    context.fillText('SMALL BUILDING', 750, 320);
+    context.fillText('SMALL BUILDING', 750, roofY - 5);
     context.restore();
   }
 
@@ -676,18 +681,19 @@
   function drawDistanceLessonAnnotations() {
     if (currentPhase < 10) return;
     const targetX = getMeasurementTargetX();
+    const roofY = currentPhase >= 12 ? 314 : 335;
     context.save();
     context.strokeStyle = '#e8d59b';
     context.lineWidth = 1.5;
     context.setLineDash([4, 4]);
     context.beginPath();
-    context.moveTo(targetX, 335);
+    context.moveTo(targetX, roofY);
     context.lineTo(targetX, 470);
     context.stroke();
     context.setLineDash([]);
     context.beginPath();
-    context.moveTo(targetX - 6, 335);
-    context.lineTo(targetX + 6, 335);
+    context.moveTo(targetX - 6, roofY);
+    context.lineTo(targetX + 6, roofY);
     context.moveTo(targetX - 6, 470);
     context.lineTo(targetX + 6, 470);
     context.stroke();
@@ -1043,6 +1049,107 @@
     lessonCard.hidden = false;
   }
 
+  function showPuzzleCalculation() {
+    lessonFormula.hidden = false;
+    formulaNote.hidden = false;
+    formulaNote.textContent = `Now substitute d = ${activeMeasurement.distance}.0 m, θ = ${activeMeasurement.angle}°, and h_eye = ${activeMeasurement.eyeHeight.toFixed(1)} m.`;
+    measurementForm.hidden = false;
+    measurementSubmit.hidden = puzzleCalculationCorrect;
+    quizOptions.hidden = true;
+    quizFeedback.textContent = 'Correct. The formula combines the vertical rise with the height of the observation point.';
+    quizFeedback.hidden = false;
+    quizFeedback.classList.add('is-correct');
+    lessonDetail.textContent = 'The tangent gives the vertical rise above your eye. Add your eye height to find the building’s total height.';
+  }
+
+  function beginMeasurementPuzzle() {
+    if (!phaseElevenComplete || phaseTwelveComplete) return;
+    const resumingPuzzle = currentPhase === 12;
+    if (!resumingPuzzle) {
+      puzzleFormulaChosen = false;
+      puzzleCalculationCorrect = false;
+      heightAnswer.value = '';
+    }
+
+    currentPhase = 12;
+    currentLevel = 2;
+    activeMeasurement = puzzleReadings;
+    levelLabel.textContent = 'LEVEL 02';
+    levelSubtitle.textContent = 'MEASUREMENT ADVENTURE';
+    phaseLabel.textContent = 'PHASE 12 / 25';
+    siteLabel.textContent = 'FIELD SITE 03';
+    sceneLocation.textContent = 'NORTH CAMPUS COURT';
+    canvas.setAttribute('aria-label', 'Campus scene showing a building and the survey baseline, sightline, and height');
+    objectiveText.textContent = 'Complete the measurement puzzle';
+    progressText.textContent = 'SOLVE THE HEIGHT PUZZLE';
+    lessonEyebrow.textContent = 'LEVEL 02 · PHASE 12';
+    lessonTitle.textContent = 'Complete the measurement puzzle';
+    lessonDescription.textContent = 'A final building survey is waiting. Use the clear observation point, the horizontal baseline, the elevation angle, and eye height to solve it.';
+    lessonSubhead.textContent = 'ASSEMBLE THE HEIGHT FORMULA';
+    lessonDetail.textContent = 'Choose the equation that turns the measured distance and angle into the rise above your eye, then includes the instrument height.';
+    measurementQuestionLabel.firstChild.textContent = 'Enter the building’s total height ';
+    lessonFormula.hidden = true;
+    formulaNote.hidden = true;
+    principleDemo.hidden = false;
+    measurementForm.hidden = true;
+    measurementFeedback.hidden = true;
+    measurementHint.hidden = true;
+    measurementHintButton.textContent = 'Show a hint';
+    heightResult.hidden = !puzzleCalculationCorrect;
+    distanceSlider.value = String(activeMeasurement.distance);
+    distanceSlider.disabled = true;
+    angleSlider.value = String(activeMeasurement.angle);
+    angleSlider.disabled = true;
+    updatePrincipleDemo();
+    quizFeedback.classList.remove('is-correct');
+    lessonDoneText.textContent = 'Finish measurement puzzle';
+    lessonDone.hidden = !puzzleCalculationCorrect;
+    nextPhaseButton.hidden = true;
+    player.x = 455;
+
+    if (puzzleFormulaChosen) {
+      showPuzzleCalculation();
+    } else {
+      quizOptions.replaceChildren();
+      quizOptions.setAttribute('aria-label', 'Choose the correct height formula');
+      const formulas = [
+        'H = d · tan(θ) + h_eye',
+        'H = d ÷ tan(θ) + h_eye',
+        'H = d · tan(θ) − h_eye'
+      ];
+      for (const formula of formulas) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = formula;
+        button.addEventListener('click', () => answerPuzzleFormula(button, formula));
+        quizOptions.appendChild(button);
+      }
+      quizOptions.hidden = false;
+      quizFeedback.hidden = true;
+    }
+    lessonCard.hidden = false;
+  }
+
+  function answerPuzzleFormula(selectedButton, formula) {
+    if (puzzleFormulaChosen) return;
+    if (formula !== 'H = d · tan(θ) + h_eye') {
+      quizFeedback.textContent = 'Not quite. The tangent gives the vertical rise; remember to include the eye height in the total.';
+      quizFeedback.hidden = false;
+      quizFeedback.classList.remove('is-correct');
+      return;
+    }
+
+    puzzleFormulaChosen = true;
+    quizOptions.querySelectorAll('button').forEach((button) => {
+      button.disabled = true;
+    });
+    selectedButton.classList.add('is-correct');
+    quizFeedback.textContent = 'Correct. The formula combines the vertical rise with the height of the observation point.';
+    quizFeedback.hidden = false;
+    quizFeedback.classList.add('is-correct');
+    showPuzzleCalculation();
+  }
+
   function beginObservationPointChallenge() {
     if (!phaseEightComplete || phaseNineComplete) return;
     currentPhase = 9;
@@ -1371,6 +1478,11 @@
       nextPhaseButton.textContent = 'Continue height calculation →';
       nextPhaseButton.hidden = false;
     }
+    if (currentPhase === 12 && !phaseTwelveComplete) {
+      objectiveText.textContent = 'Complete the measurement puzzle';
+      nextPhaseButton.textContent = 'Continue measurement puzzle →';
+      nextPhaseButton.hidden = false;
+    }
   }
 
   function checkTreeMeasurement(event) {
@@ -1397,11 +1509,12 @@
     streetlightCorrect = currentPhase === 7;
     buildingCorrect = currentPhase === 8;
     calculationCorrect = currentPhase === 11;
+    puzzleCalculationCorrect = currentPhase === 12;
     heightResult.hidden = false;
-    const targetName = currentPhase === 7 ? 'streetlight' : currentPhase === 8 || currentPhase === 11 ? 'small building' : 'small tree';
+    const targetName = currentPhase === 7 ? 'streetlight' : currentPhase === 8 || currentPhase === 11 || currentPhase === 12 ? 'small building' : 'small tree';
     const verticalRise = activeMeasurement.distance * Math.tan(activeMeasurement.angle * Math.PI / 180);
-    measurementFeedback.textContent = currentPhase === 11
-      ? `Correct. Rise = 15 × tan(20°) ≈ ${verticalRise.toFixed(2)} m; add 1.6 m to get H ≈ ${expectedHeight.toFixed(2)} m, or ${expectedHeight.toFixed(1)} m.`
+    measurementFeedback.textContent = currentPhase === 11 || currentPhase === 12
+      ? `Correct. Rise = ${activeMeasurement.distance} × tan(${activeMeasurement.angle}°) ≈ ${verticalRise.toFixed(2)} m; add ${activeMeasurement.eyeHeight.toFixed(1)} m to get H ≈ ${expectedHeight.toFixed(2)} m, or ${expectedHeight.toFixed(1)} m.`
       : `Correct — the ${targetName} is about ${expectedHeight.toFixed(1)} m tall.`;
     measurementFeedback.hidden = false;
     measurementFeedback.classList.add('is-correct');
@@ -1519,10 +1632,21 @@
     if (currentPhase === 11 && calculationCorrect && !phaseElevenComplete) {
       phaseElevenComplete = true;
       closeLesson();
-      nextPhaseButton.hidden = true;
       objectiveText.textContent = `Building height calculated · ${heightValue.textContent}`;
       progressText.textContent = 'PHASE 11 COMPLETE';
+      nextPhaseButton.textContent = 'Complete the measurement puzzle →';
+      nextPhaseButton.hidden = false;
       showToast('The building height is calculated using the given measurements.');
+      return;
+    }
+
+    if (currentPhase === 12 && puzzleFormulaChosen && puzzleCalculationCorrect && !phaseTwelveComplete) {
+      phaseTwelveComplete = true;
+      closeLesson();
+      nextPhaseButton.hidden = true;
+      objectiveText.textContent = `Measurement puzzle solved · ${heightValue.textContent}`;
+      progressText.textContent = 'PHASE 12 COMPLETE';
+      showToast('Measurement puzzle solved — formula, baseline, angle, and eye height all connect.');
       return;
     }
 
@@ -1640,7 +1764,15 @@
       return;
     }
     if (currentPhase === 11) {
-      beginHeightCalculation();
+      if (phaseElevenComplete) {
+        beginMeasurementPuzzle();
+      } else {
+        beginHeightCalculation();
+      }
+      return;
+    }
+    if (currentPhase === 12) {
+      beginMeasurementPuzzle();
       return;
     }
     if (currentPhase === 4) {
