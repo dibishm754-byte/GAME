@@ -63,6 +63,7 @@
   const smallTreeReadings = { distance: 6, angle: 22, eyeHeight: 1.6 };
   const challengeReadings = { distance: 8, angle: 28, eyeHeight: 1.5 };
   const streetlightReadings = { distance: 12, angle: 30, eyeHeight: 1.6 };
+  const buildingReadings = { distance: 15, angle: 20, eyeHeight: 1.6 };
   const tools = [
     {
       id: 'clinometer',
@@ -104,9 +105,11 @@
   let phaseFiveComplete = false;
   let phaseSixComplete = false;
   let phaseSevenComplete = false;
+  let phaseEightComplete = false;
   let measurementCorrect = false;
   let challengeCorrect = false;
   let streetlightCorrect = false;
+  let buildingCorrect = false;
   let activeMeasurement = smallTreeReadings;
   let frameTime = 0;
   let toastTimer;
@@ -216,10 +219,24 @@
     context.restore();
   }
 
+  function getMeasurementTargetX() {
+    return currentLevel === 2 && currentPhase === 8 ? 750 : 838;
+  }
+
+  function getMeasurementEyeY() {
+    if (currentLevel !== 2) return 397;
+    const sceneDistance = (getMeasurementTargetX() - instrumentX) / activeMeasurement.distance;
+    return 470 - sceneDistance * activeMeasurement.eyeHeight;
+  }
+
   function drawInstrument() {
     const baseY = 462;
+    const targetX = currentPhase >= 4 ? getMeasurementTargetX() : instrumentX + 52;
+    const targetY = currentPhase >= 4
+      ? 397 - (targetX - instrumentX) * Math.tan(activeMeasurement.angle * Math.PI / 180)
+      : 293;
     context.save();
-    if (currentLevel === 2) context.translate(0, 22);
+    if (currentLevel === 2) context.translate(0, getMeasurementEyeY() - 397);
     context.strokeStyle = '#d1c8a9';
     context.lineWidth = 3;
     context.lineCap = 'round';
@@ -242,20 +259,11 @@
     context.lineWidth = 1.5;
     context.beginPath();
     context.moveTo(instrumentX + 1, 397);
-    context.lineTo(
-      currentPhase >= 4 ? 838 : instrumentX + 52,
-      currentPhase >= 4 ? 397 - (838 - instrumentX) * Math.tan(activeMeasurement.angle * Math.PI / 180) : 293
-    );
+    context.lineTo(targetX, targetY);
     context.stroke();
     context.fillStyle = '#e8d59b';
     context.beginPath();
-    context.arc(
-      currentPhase >= 4 ? 838 : instrumentX + 52,
-      currentPhase >= 4 ? 397 - (838 - instrumentX) * Math.tan(activeMeasurement.angle * Math.PI / 180) : 293,
-      3,
-      0,
-      Math.PI * 2
-    );
+    context.arc(targetX, targetY, 3, 0, Math.PI * 2);
     context.fill();
 
     context.fillStyle = 'rgba(15, 39, 39, .78)';
@@ -335,28 +343,30 @@
 
   function drawSurveyBaseline() {
     if (currentPhase < 4) return;
+    const targetX = getMeasurementTargetX();
+    const labelX = (instrumentX + targetX) / 2;
     context.save();
     context.strokeStyle = '#e8d59b';
     context.lineWidth = 1.5;
     context.setLineDash([6, 5]);
     context.beginPath();
     context.moveTo(instrumentX, 512);
-    context.lineTo(838, 512);
+    context.lineTo(targetX, 512);
     context.stroke();
     context.setLineDash([]);
     context.beginPath();
     context.moveTo(instrumentX, 504);
     context.lineTo(instrumentX, 520);
-    context.moveTo(838, 504);
-    context.lineTo(838, 520);
+    context.moveTo(targetX, 504);
+    context.lineTo(targetX, 520);
     context.stroke();
     context.fillStyle = 'rgba(15, 39, 39, .86)';
-    roundedRect(615, 519, 65, 20, 3);
+    roundedRect(labelX - 32.5, 519, 65, 20, 3);
     context.fill();
     context.fillStyle = '#edf2e8';
     context.font = '9px monospace';
     context.textAlign = 'center';
-    context.fillText(`${activeMeasurement.distance.toFixed(1)} m`, 647.5, 533);
+    context.fillText(`${activeMeasurement.distance.toFixed(1)} m`, labelX, 533);
     context.restore();
   }
 
@@ -540,13 +550,17 @@
     context.beginPath();
     context.ellipse(838, 198, 13, 5, 0, 0, Math.PI * 2);
     context.fill();
-    context.fillStyle = 'rgba(17, 39, 43, .82)';
-    roundedRect(746, 221, 130, 23, 3);
-    context.fill();
-    context.fillStyle = '#e8ead7';
-    context.font = '9px monospace';
-    context.textAlign = 'center';
-    context.fillText('STREETLIGHT · TARGET', 811, 236);
+    if (currentPhase >= 8) {
+      drawSmallBuilding();
+    } else {
+      context.fillStyle = 'rgba(17, 39, 43, .82)';
+      roundedRect(746, 221, 130, 23, 3);
+      context.fill();
+      context.fillStyle = '#e8ead7';
+      context.font = '9px monospace';
+      context.textAlign = 'center';
+      context.fillText('STREETLIGHT · TARGET', 811, 236);
+    }
 
     context.fillStyle = 'rgba(231, 220, 181, .62)';
     for (let i = 0; i < 22; i += 1) {
@@ -556,6 +570,34 @@
       context.arc(x, y, 1 + (i % 2), 0, Math.PI * 2);
       context.fill();
     }
+  }
+
+  function drawSmallBuilding() {
+    context.save();
+    context.fillStyle = '#38494d';
+    context.fillRect(689, 325, 122, 10);
+    context.fillStyle = '#a59b83';
+    context.fillRect(696, 335, 108, 135);
+    context.fillStyle = '#827e70';
+    context.fillRect(785, 335, 19, 135);
+    context.fillStyle = 'rgba(244, 215, 150, .82)';
+    for (let row = 0; row < 3; row += 1) {
+      for (let column = 0; column < 2; column += 1) {
+        context.fillRect(711 + column * 43, 349 + row * 28, 17, 15);
+      }
+    }
+    context.fillStyle = '#3a4b4d';
+    context.fillRect(741, 426, 20, 44);
+    context.fillStyle = '#c9bd9a';
+    context.fillRect(741, 424, 20, 3);
+    context.fillStyle = 'rgba(17, 39, 43, .82)';
+    roundedRect(704, 308, 92, 18, 3);
+    context.fill();
+    context.fillStyle = '#e8ead7';
+    context.font = '8px monospace';
+    context.textAlign = 'center';
+    context.fillText('SMALL BUILDING', 750, 320);
+    context.restore();
   }
 
   function drawScene(time) {
@@ -812,6 +854,49 @@
     lessonCard.hidden = false;
   }
 
+  function beginBuildingChallenge() {
+    if (!phaseSevenComplete || phaseEightComplete) return;
+    if (currentPhase !== 8) heightAnswer.value = '';
+    currentPhase = 8;
+    currentLevel = 2;
+    activeMeasurement = buildingReadings;
+    levelLabel.textContent = 'LEVEL 02';
+    levelSubtitle.textContent = 'MEASUREMENT ADVENTURE';
+    phaseLabel.textContent = 'PHASE 08 / 25';
+    siteLabel.textContent = 'FIELD SITE 03';
+    sceneLocation.textContent = 'NORTH CAMPUS COURT';
+    canvas.setAttribute('aria-label', 'Campus street scene with a small building and measuring instrument');
+    objectiveText.textContent = 'Measure the small building';
+    progressText.textContent = 'SMALL BUILDING SURVEY';
+    lessonEyebrow.textContent = 'LEVEL 02 · PHASE 08';
+    lessonTitle.textContent = 'Measure a small building';
+    lessonDescription.textContent = 'The small building is 15.0 m from the survey point. Sight its roof at an angle of 20°. Your eye is 1.6 m above the ground.';
+    lessonSubhead.textContent = 'FIELD READINGS';
+    lessonDetail.textContent = 'Use the measured horizontal distance, angle of elevation, and eye height to calculate the building’s total height.';
+    formulaNote.textContent = 'Calculate H = d · tan(θ) + h_eye, then enter your estimate in metres.';
+    lessonFormula.hidden = false;
+    formulaNote.hidden = false;
+    principleDemo.hidden = false;
+    measurementForm.hidden = false;
+    measurementFeedback.hidden = true;
+    measurementHint.hidden = true;
+    measurementHintButton.textContent = 'Show a hint';
+    measurementSubmit.hidden = buildingCorrect;
+    distanceSlider.value = String(activeMeasurement.distance);
+    distanceSlider.disabled = true;
+    angleSlider.value = String(activeMeasurement.angle);
+    angleSlider.disabled = true;
+    updatePrincipleDemo();
+    heightResult.hidden = !buildingCorrect;
+    quizOptions.hidden = true;
+    quizFeedback.hidden = true;
+    lessonDone.hidden = !buildingCorrect;
+    lessonDoneText.textContent = 'Finish building measurement';
+    nextPhaseButton.hidden = true;
+    player.x = 455;
+    lessonCard.hidden = false;
+  }
+
   function beginElevationLesson() {
     if (!phaseFourComplete || phaseFiveComplete) return;
     currentPhase = 5;
@@ -975,6 +1060,11 @@
       nextPhaseButton.textContent = 'Continue streetlight measurement →';
       nextPhaseButton.hidden = false;
     }
+    if (currentPhase === 8 && !phaseEightComplete) {
+      objectiveText.textContent = 'Small building measurement';
+      nextPhaseButton.textContent = 'Continue building measurement →';
+      nextPhaseButton.hidden = false;
+    }
   }
 
   function checkTreeMeasurement(event) {
@@ -999,8 +1089,9 @@
     measurementCorrect = currentPhase === 4;
     challengeCorrect = currentPhase === 6;
     streetlightCorrect = currentPhase === 7;
+    buildingCorrect = currentPhase === 8;
     heightResult.hidden = false;
-    const targetName = currentPhase === 7 ? 'streetlight' : 'small tree';
+    const targetName = currentPhase === 7 ? 'streetlight' : currentPhase === 8 ? 'small building' : 'small tree';
     measurementFeedback.textContent = `Correct — the ${targetName} is about ${expectedHeight.toFixed(1)} m tall.`;
     measurementFeedback.hidden = false;
     measurementFeedback.classList.add('is-correct');
@@ -1074,10 +1165,21 @@
     if (currentPhase === 7 && streetlightCorrect && !phaseSevenComplete) {
       phaseSevenComplete = true;
       closeLesson();
-      nextPhaseButton.hidden = true;
       objectiveText.textContent = `Streetlight measured · ${heightValue.textContent}`;
       progressText.textContent = 'PHASE 07 COMPLETE';
+      nextPhaseButton.textContent = 'Measure a small building →';
+      nextPhaseButton.hidden = false;
       showToast('Streetlight measured. Level 2 is underway.');
+      return;
+    }
+
+    if (currentPhase === 8 && buildingCorrect && !phaseEightComplete) {
+      phaseEightComplete = true;
+      closeLesson();
+      nextPhaseButton.hidden = true;
+      objectiveText.textContent = `Small building measured · ${heightValue.textContent}`;
+      progressText.textContent = 'PHASE 08 COMPLETE';
+      showToast('Small building measured. Your height calculation is complete.');
       return;
     }
 
@@ -1162,8 +1264,16 @@
       beginBasicMeasurementChallenge();
       return;
     }
+    if (currentPhase === 7 && phaseSevenComplete) {
+      beginBuildingChallenge();
+      return;
+    }
     if (currentPhase === 7) {
       beginStreetlightChallenge();
+      return;
+    }
+    if (currentPhase === 8) {
+      beginBuildingChallenge();
       return;
     }
     if (currentPhase === 4) {
