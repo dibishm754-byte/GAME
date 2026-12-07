@@ -41,6 +41,7 @@
       <div class="objective" id="objective" hidden>
         <span class="objective-icon" aria-hidden="true">✳</span>
         <span><small>FIELD OBJECTIVE</small><strong id="objective-text">Find the instrument</strong></span>
+        <button class="next-phase-button" id="next-phase-button" type="button" hidden>Learn the filament principle <span aria-hidden="true">→</span></button>
       </div>
 
       <section class="lesson-card" id="lesson-card" aria-live="polite" hidden>
@@ -58,6 +59,30 @@
           <span>H</span><span class="formula-equals">=</span><span>d · tan(θ)</span><span class="formula-plus">+</span><span>h<sub>eye</sub></span>
         </div>
         <p class="formula-note" id="formula-note">Total height = horizontal distance × tan(angle) + instrument height</p>
+        <section class="principle-demo" id="principle-demo" hidden aria-label="Interactive filament principle demonstration">
+          <svg id="principle-diagram" viewBox="0 0 360 200" role="img" aria-label="Sightline and tree height right-triangle diagram">
+            <path d="M0 164 H360" class="diagram-ground"></path>
+            <line id="diagram-baseline" x1="44" y1="165" x2="104" y2="165" class="diagram-baseline"></line>
+            <line id="diagram-eye-level" x1="44" y1="154" x2="104" y2="154" class="diagram-guide"></line>
+            <line id="diagram-height" x1="104" y1="45" x2="104" y2="165" class="diagram-height"></line>
+            <line id="diagram-sightline" x1="44" y1="154" x2="104" y2="45" class="diagram-sightline"></line>
+            <path id="diagram-angle" d="M64 154 A20 20 0 0 0 61 144" class="diagram-angle"></path>
+            <text id="diagram-theta" x="68" y="146" class="diagram-label">θ</text>
+            <text id="diagram-distance" x="74" y="183" class="diagram-label">d = 12 m</text>
+            <text id="diagram-height-label" x="113" y="90" class="diagram-label">H</text>
+            <rect id="diagram-trunk" x="99" y="55" width="10" height="110" rx="3" class="diagram-trunk"></rect>
+            <circle id="diagram-canopy" cx="104" cy="47" r="15" class="diagram-canopy"></circle>
+            <circle id="diagram-eye" cx="44" cy="154" r="4" class="diagram-eye"></circle>
+            <path id="diagram-observer" d="M113 165 L122 150 L131 165 M122 157 L122 165" class="diagram-observer"></path>
+          </svg>
+          <div class="demo-controls">
+            <label for="distance-slider">Horizontal distance <output id="distance-value" for="distance-slider">12 m</output></label>
+            <input id="distance-slider" type="range" min="8" max="20" step="1" value="12">
+            <label for="angle-slider">Sighting angle <output id="angle-value" for="angle-slider">30°</output></label>
+            <input id="angle-slider" type="range" min="10" max="50" step="1" value="30">
+          </div>
+          <p class="height-result">Estimated total height <output id="height-value" aria-live="polite">8.5 m</output></p>
+        </section>
         <div class="quiz-options" id="quiz-options" hidden aria-label="Choose the instrument name"></div>
         <p class="quiz-feedback" id="quiz-feedback" role="status" aria-live="polite" hidden></p>
         <button class="primary-button lesson-button" id="lesson-done" type="button">

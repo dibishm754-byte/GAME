@@ -27,6 +27,24 @@
   const lessonDoneText = lessonDone.querySelector('span');
   const interactionText = document.getElementById('interaction-text');
   const mobileInteract = document.getElementById('mobile-interact');
+  const nextPhaseButton = document.getElementById('next-phase-button');
+  const principleDemo = document.getElementById('principle-demo');
+  const distanceSlider = document.getElementById('distance-slider');
+  const angleSlider = document.getElementById('angle-slider');
+  const distanceValue = document.getElementById('distance-value');
+  const angleValue = document.getElementById('angle-value');
+  const heightValue = document.getElementById('height-value');
+  const diagramBaseline = document.getElementById('diagram-baseline');
+  const diagramEyeLevel = document.getElementById('diagram-eye-level');
+  const diagramHeight = document.getElementById('diagram-height');
+  const diagramSightline = document.getElementById('diagram-sightline');
+  const diagramAngle = document.getElementById('diagram-angle');
+  const diagramTheta = document.getElementById('diagram-theta');
+  const diagramDistance = document.getElementById('diagram-distance');
+  const diagramHeightLabel = document.getElementById('diagram-height-label');
+  const diagramTrunk = document.getElementById('diagram-trunk');
+  const diagramCanopy = document.getElementById('diagram-canopy');
+  const diagramEye = document.getElementById('diagram-eye');
 
   const sceneWidth = 1000;
   const sceneHeight = 600;
@@ -66,6 +84,7 @@
   let activeTool = null;
   let answerRevealed = false;
   let phaseTwoComplete = false;
+  let phaseThreeComplete = false;
   let frameTime = 0;
   let toastTimer;
 
@@ -276,6 +295,58 @@
     context.restore();
   }
 
+  function updatePrincipleDemo() {
+    const distance = Number(distanceSlider.value);
+    const angle = Number(angleSlider.value);
+    const radians = angle * Math.PI / 180;
+    const observerX = 122;
+    const eyeY = 157;
+    const groundY = 165;
+    const scale = 5;
+    const treeX = observerX + distance * scale;
+    const topY = eyeY - distance * scale * Math.tan(radians);
+    const height = distance * Math.tan(radians) + 1.6;
+    const arcX = observerX + 20 * Math.cos(radians);
+    const arcY = eyeY - 20 * Math.sin(radians);
+    const angleLabelX = observerX + 28 * Math.cos(radians / 2);
+    const angleLabelY = eyeY - 28 * Math.sin(radians / 2) + 3;
+
+    distanceValue.textContent = `${distance} m`;
+    angleValue.textContent = `${angle}°`;
+    heightValue.textContent = `${height.toFixed(1)} m`;
+
+    diagramBaseline.setAttribute('x1', String(observerX));
+    diagramBaseline.setAttribute('x2', String(treeX));
+    diagramBaseline.setAttribute('y1', String(groundY));
+    diagramBaseline.setAttribute('y2', String(groundY));
+    diagramEyeLevel.setAttribute('x1', String(observerX));
+    diagramEyeLevel.setAttribute('x2', String(treeX));
+    diagramEyeLevel.setAttribute('y1', String(eyeY));
+    diagramEyeLevel.setAttribute('y2', String(eyeY));
+    diagramHeight.setAttribute('x1', String(treeX));
+    diagramHeight.setAttribute('x2', String(treeX));
+    diagramHeight.setAttribute('y1', String(topY));
+    diagramHeight.setAttribute('y2', String(groundY));
+    diagramSightline.setAttribute('x1', String(observerX));
+    diagramSightline.setAttribute('x2', String(treeX));
+    diagramSightline.setAttribute('y1', String(eyeY));
+    diagramSightline.setAttribute('y2', String(topY));
+    diagramAngle.setAttribute('d', `M ${observerX + 20} ${eyeY} A 20 20 0 0 0 ${arcX.toFixed(2)} ${arcY.toFixed(2)}`);
+    diagramTheta.setAttribute('x', String(angleLabelX));
+    diagramTheta.setAttribute('y', String(angleLabelY));
+    diagramDistance.setAttribute('x', String((observerX + treeX) / 2));
+    diagramDistance.textContent = `d = ${distance} m`;
+    diagramHeightLabel.setAttribute('x', String(treeX + 10));
+    diagramHeightLabel.setAttribute('y', String((topY + groundY) / 2));
+    diagramTrunk.setAttribute('x', String(treeX - 5));
+    diagramTrunk.setAttribute('y', String(topY + 10));
+    diagramTrunk.setAttribute('height', String(Math.max(0, groundY - topY - 10)));
+    diagramCanopy.setAttribute('cx', String(treeX));
+    diagramCanopy.setAttribute('cy', String(topY + 5));
+    diagramEye.setAttribute('cx', String(observerX));
+    diagramEye.setAttribute('cy', String(eyeY));
+  }
+
   function drawPlayer(time) {
     const ground = 462;
     const stride = player.moving ? Math.sin(time * 12) * 4 : 0;
@@ -429,6 +500,31 @@
     progressText.textContent = `TOOLS IDENTIFIED ${count}/3`;
   }
 
+  function beginPrincipleLesson() {
+    if (!phaseTwoComplete || phaseThreeComplete) return;
+    currentPhase = 3;
+    phaseLabel.textContent = 'PHASE 03 / 25';
+    objectiveText.textContent = 'Learn how the filament reveals height';
+    progressText.textContent = 'EXPLORE THE FILAMENT PRINCIPLE';
+    lessonEyebrow.textContent = 'LEVEL 01 · PHASE 03';
+    lessonTitle.textContent = 'Follow the filament';
+    lessonDescription.textContent = 'Aim the sighting filament at the top of the tree. The sightline, horizontal distance, and vertical height form a right triangle.';
+    lessonSubhead.textContent = 'THE FILAMENT PRINCIPLE';
+    lessonDetail.textContent = 'tan(θ) = vertical rise ÷ horizontal distance. Add the instrument’s eye height to the rise to find the total height.';
+    formulaNote.textContent = 'H = d · tan(θ) + h_eye  ·  example eye height: 1.6 m';
+    lessonFormula.hidden = false;
+    formulaNote.hidden = false;
+    principleDemo.hidden = false;
+    quizOptions.hidden = true;
+    quizFeedback.hidden = true;
+    lessonDone.hidden = false;
+    lessonDoneText.textContent = 'I understand the principle';
+    answerRevealed = false;
+    nextPhaseButton.hidden = true;
+    lessonCard.hidden = false;
+    updatePrincipleDemo();
+  }
+
   function openLesson() {
     const tool = getNearbyTool();
     if (!tool || !lessonCard.hidden) return;
@@ -454,6 +550,7 @@
     lessonDetail.textContent = 'Select the instrument that matches its job.';
     lessonFormula.hidden = true;
     formulaNote.hidden = true;
+    principleDemo.hidden = true;
     quizFeedback.hidden = true;
     quizFeedback.classList.remove('is-correct');
     quizFeedback.textContent = '';
@@ -497,6 +594,11 @@
 
   function closeLesson() {
     lessonCard.hidden = true;
+    if (currentPhase === 3 && !phaseThreeComplete) {
+      objectiveText.textContent = 'Filament principle lesson';
+      nextPhaseButton.textContent = 'Continue filament lesson →';
+      nextPhaseButton.hidden = false;
+    }
   }
 
   function continueLesson() {
@@ -510,6 +612,7 @@
       lessonDetail.textContent = 'Measure the horizontal distance, sight the top to find its angle, then use trigonometry. No climbing required.';
       lessonFormula.hidden = false;
       formulaNote.hidden = false;
+      principleDemo.hidden = true;
       lessonDoneText.textContent = 'Got it — explore';
       closeLesson();
       updateToolObjective();
@@ -517,12 +620,23 @@
       return;
     }
 
+    if (currentPhase === 3 && !phaseThreeComplete) {
+      phaseThreeComplete = true;
+      closeLesson();
+      nextPhaseButton.hidden = true;
+      objectiveText.textContent = 'Filament principle understood';
+      progressText.textContent = 'PHASE 03 COMPLETE';
+      showToast('You can now connect the sighting angle to the tree’s height.');
+      return;
+    }
+
     if (currentPhase !== 2 || !answerRevealed) return;
     closeLesson();
     if (identifiedTools.size === tools.length) {
       phaseTwoComplete = true;
-      objectiveText.textContent = 'Tools identified · 3/3';
+      objectiveText.textContent = 'Phase 2 complete — continue when ready';
       progressText.textContent = 'PHASE 02 COMPLETE';
+      nextPhaseButton.hidden = false;
       showToast('Field tools identified. Ready for the next lesson.');
       return;
     }
@@ -554,6 +668,7 @@
     interactionHint.hidden = !nearbyTool || !lessonCard.hidden;
     interactionText.textContent = currentPhase === 1 ? 'Inspect the instrument' : 'Identify this field tool';
     mobileInteract.setAttribute('aria-label', currentPhase === 1 ? 'Inspect instrument' : 'Identify field tool');
+    mobileInteract.hidden = currentPhase >= 3;
     drawScene(player.walkTime);
     requestAnimationFrame(update);
   }
@@ -571,6 +686,9 @@
   lessonClose.addEventListener('click', closeLesson);
   lessonDone.addEventListener('click', continueLesson);
   mobileInteract.addEventListener('click', openLesson);
+  nextPhaseButton.addEventListener('click', beginPrincipleLesson);
+  distanceSlider.addEventListener('input', updatePrincipleDemo);
+  angleSlider.addEventListener('input', updatePrincipleDemo);
 
   helpButton.addEventListener('click', () => {
     showToast('Walk with ← → or A / D. Stand beside the instrument and press E.');

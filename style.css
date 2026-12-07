@@ -191,11 +191,23 @@ h1 em { color: var(--mint); font-weight: 600; }
   background: rgba(13, 38, 37, .82);
   backdrop-filter: blur(8px);
 }
-.objective[hidden], .lesson-card[hidden], .mobile-controls[hidden], .interaction-hint[hidden], .quiz-options[hidden], .quiz-feedback[hidden] { display: none; }
+.objective[hidden], .lesson-card[hidden], .mobile-controls[hidden], .interaction-hint[hidden], .quiz-options[hidden], .quiz-feedback[hidden], .principle-demo[hidden], .next-phase-button[hidden] { display: none; }
 .objective-icon { color: var(--mint); font-size: 18px; }
 .objective small, .objective strong { display: block; }
 .objective small { margin-bottom: 3px; color: #9fb3a5; font: 8px var(--mono); letter-spacing: .14em; }
 .objective strong { color: #edf2e8; font-size: 12px; font-weight: 500; }
+.next-phase-button {
+  margin-left: 12px;
+  padding: 8px 10px;
+  border: 1px solid rgba(200, 236, 172, .38);
+  border-radius: 3px;
+  color: var(--mint);
+  background: rgba(200, 236, 172, .07);
+  cursor: pointer;
+  font-size: 10px;
+  white-space: nowrap;
+}
+.next-phase-button:hover { background: rgba(200, 236, 172, .14); }
 
 .lesson-card {
   position: absolute;
@@ -244,6 +256,33 @@ h1 em { color: var(--mint); font-weight: 600; }
 .formula sub { font: 10px var(--sans); }
 .lesson-card .formula-note { margin: 8px 0 15px; color: #91a79b; font-size: 10px; text-align: center; }
 .lesson-button { width: 100%; }
+.principle-demo { margin: 13px 0 15px; }
+#principle-diagram {
+  display: block;
+  width: 100%;
+  max-height: 190px;
+  border: 1px solid rgba(226, 238, 222, .14);
+  border-radius: 3px;
+  background: linear-gradient(180deg, rgba(132, 166, 132, .18), rgba(61, 93, 67, .22));
+}
+.diagram-ground { stroke: rgba(200, 236, 172, .35); stroke-width: 2; }
+.diagram-baseline { stroke: #e8d59b; stroke-width: 1.5; stroke-dasharray: 4 3; }
+.diagram-guide { stroke: rgba(225, 238, 221, .45); stroke-width: 1; stroke-dasharray: 3 3; }
+.diagram-height { stroke: #e8d59b; stroke-width: 2; }
+.diagram-sightline { stroke: #c8ecac; stroke-width: 2.5; }
+.diagram-angle { fill: none; stroke: #c8ecac; stroke-width: 1.5; }
+.diagram-label { fill: #edf2e8; font: 10px var(--mono); }
+#diagram-distance { text-anchor: middle; }
+.diagram-trunk { fill: #8d6848; }
+.diagram-canopy { fill: #4a7950; }
+.diagram-eye { fill: #f0c28d; stroke: #102a2b; stroke-width: 2; }
+.diagram-observer { fill: none; stroke: #d6c6a0; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.demo-controls { display: grid; grid-template-columns: 1fr auto; gap: 7px 12px; margin-top: 12px; }
+.demo-controls label { color: #bdcbbf; font-size: 10px; }
+.demo-controls output { margin-left: 5px; color: var(--mint); font-family: var(--mono); }
+.demo-controls input { grid-column: 1 / -1; width: 100%; height: 15px; margin: 0 0 3px; accent-color: var(--mint); cursor: pointer; }
+.height-result { display: flex; justify-content: space-between; align-items: center; margin: 9px 0 0 !important; color: #bdcbbf !important; font-size: 11px !important; }
+.height-result output { color: var(--mint); font: 600 18px var(--serif); }
 .quiz-options { display: grid; grid-template-columns: 1fr; gap: 7px; margin-top: 15px; }
 .quiz-options button {
   min-height: 39px;
@@ -346,7 +385,8 @@ kbd {
   .intro-copy { max-width: 320px; margin-bottom: 13px; font-size: 12px; }
   .primary-button { min-height: 40px; }
   .micro-copy { margin-top: 12px; }
-  .objective { top: 12px; left: 12px; padding: 8px 11px; }
+  .objective { top: 12px; left: 12px; max-width: calc(100% - 24px); padding: 8px 11px; flex-wrap: wrap; }
+  .next-phase-button { margin: 4px 0 0 29px; font-size: 9px; }
   .lesson-card {
     top: auto;
     right: 10px;
@@ -363,6 +403,12 @@ kbd {
   .lesson-rule { margin: 12px 0 10px; }
   .formula { min-height: 42px; margin-top: 10px; }
   .lesson-card .formula-note { margin: 6px 0 10px; }
+  .principle-demo { margin: 9px 0 11px; }
+  #principle-diagram { max-height: 145px; }
+  .demo-controls { margin-top: 8px; }
+  .demo-controls label { font-size: 9px; }
+  .height-result { margin-top: 6px !important; }
+  .height-result output { font-size: 16px; }
   .quiz-options { gap: 6px; margin-top: 10px; }
   .quiz-options button { min-height: 35px; padding: 7px 10px; }
   .quiz-feedback { margin: 8px 0 10px; font-size: 10px; }
