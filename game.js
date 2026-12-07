@@ -135,6 +135,7 @@
     advancedSurveyAngleAnswer,
     `${Math.round(advancedSurveyAngle) + 2}°`
   ];
+  const largeBuildingReadings = { distance: 48, angle: 42, eyeHeight: 1.7 };
   const timedChallengeDuration = 90;
   const tools = [
     {
@@ -189,6 +190,7 @@
   let phaseSeventeenComplete = false;
   let phaseEighteenComplete = false;
   let phaseNineteenComplete = false;
+  let phaseTwentyComplete = false;
   let measurementCorrect = false;
   let challengeCorrect = false;
   let streetlightCorrect = false;
@@ -214,6 +216,7 @@
   let advancedChallengeStep = 0;
   let advancedHeightCorrect = false;
   let advancedAngleCorrect = false;
+  let largeBuildingCorrect = false;
   let activeMeasurement = smallTreeReadings;
   let frameTime = 0;
   let toastTimer;
@@ -371,6 +374,72 @@
     context.fillRect(841, 251, 8, 8);
     context.fillStyle = '#60462f';
     context.fillRect(836, 254, 5, 13);
+    context.restore();
+  }
+
+  function drawLargeBuilding() {
+    context.save();
+    context.fillStyle = '#36494b';
+    context.beginPath();
+    context.moveTo(764, 115);
+    context.lineTo(886, 95);
+    context.lineTo(913, 112);
+    context.lineTo(913, 470);
+    context.lineTo(764, 470);
+    context.closePath();
+    context.fill();
+
+    context.fillStyle = '#b4aa91';
+    context.beginPath();
+    context.moveTo(764, 115);
+    context.lineTo(886, 95);
+    context.lineTo(886, 452);
+    context.lineTo(764, 470);
+    context.closePath();
+    context.fill();
+
+    context.fillStyle = '#7b8175';
+    context.beginPath();
+    context.moveTo(886, 95);
+    context.lineTo(913, 112);
+    context.lineTo(913, 470);
+    context.lineTo(886, 452);
+    context.closePath();
+    context.fill();
+
+    context.fillStyle = '#4d5c59';
+    context.beginPath();
+    context.moveTo(754, 114);
+    context.lineTo(884, 90);
+    context.lineTo(923, 108);
+    context.lineTo(892, 122);
+    context.lineTo(764, 135);
+    context.closePath();
+    context.fill();
+
+    for (let row = 0; row < 5; row += 1) {
+      for (let column = 0; column < 3; column += 1) {
+        const x = 777 + column * 34;
+        const y = 150 + row * 55 - column * 3;
+        context.fillStyle = (row + column) % 3 === 0 ? '#f2d89a' : '#49636a';
+        context.fillRect(x, y, 18, 24);
+        context.strokeStyle = 'rgba(40, 56, 55, .55)';
+        context.lineWidth = 2;
+        context.strokeRect(x, y, 18, 24);
+      }
+    }
+
+    context.fillStyle = '#46534d';
+    context.fillRect(820, 420, 26, 50);
+    context.fillStyle = '#d7c7a2';
+    context.fillRect(816, 416, 34, 5);
+    context.fillStyle = 'rgba(17, 39, 43, .9)';
+    roundedRect(764, 61, 134, 20, 3);
+    context.fill();
+    context.fillStyle = '#edf2e8';
+    context.font = '8px monospace';
+    context.textAlign = 'center';
+    context.fillText('RIDGE OBSERVATORY', 831, 74);
     context.restore();
   }
 
@@ -921,7 +990,9 @@
       context.fill();
     }
 
-    if (currentLevel >= 3 && (
+    if (currentPhase === 20) {
+      drawLargeBuilding();
+    } else if (currentLevel >= 3 && (
       currentPhase === 14
       || currentPhase === 16
       || (currentPhase === 15 && anglePuzzleStep === 1)
@@ -1919,7 +1990,7 @@
     currentPhase = 19;
     currentLevel = 4;
     levelLabel.textContent = 'LEVEL 04';
-    levelSubtitle.textContent = 'ADVANCED EXPEDITION';
+    levelSubtitle.textContent = 'MASTER HYPSOMETER';
     phaseLabel.textContent = 'PHASE 19 / 25';
     siteLabel.textContent = 'FIELD SITE 06';
     sceneLocation.textContent = 'HIGH RIDGE OBSERVATORY';
@@ -1951,6 +2022,52 @@
     quizFeedback.hidden = false;
     quizFeedback.classList.add('is-correct');
     lessonDone.hidden = false;
+  }
+
+  function beginLargeBuildingChallenge() {
+    if (!phaseNineteenComplete || phaseTwentyComplete) return;
+    if (currentPhase !== 20) heightAnswer.value = '';
+    currentPhase = 20;
+    currentLevel = 4;
+    activeMeasurement = largeBuildingReadings;
+    levelLabel.textContent = 'LEVEL 04';
+    levelSubtitle.textContent = 'MASTER HYPSOMETER';
+    phaseLabel.textContent = 'PHASE 20 / 25';
+    siteLabel.textContent = 'FIELD SITE 07';
+    sceneLocation.textContent = 'HIGH RIDGE DISTRICT';
+    canvas.setAttribute('aria-label', 'Large observatory building and hypsometer sightline from the survey station');
+    objectiveText.textContent = 'Measure the large building';
+    progressText.textContent = 'LARGE BUILDING SURVEY';
+    lessonEyebrow.textContent = 'LEVEL 04 · PHASE 20';
+    lessonTitle.textContent = 'Measure the large building';
+    lessonDescription.textContent = `The observatory is ${activeMeasurement.distance}.0 m from the marked station. Its roof is sighted at ${activeMeasurement.angle}°, and your eye height is ${activeMeasurement.eyeHeight.toFixed(1)} m.`;
+    lessonSubhead.textContent = 'MASTER FIELD READINGS';
+    lessonDetail.textContent = 'Use the horizontal distance, elevation angle, and eye height to calculate the building’s full height.';
+    measurementQuestionLabel.firstChild.textContent = 'Calculate the large building’s total height ';
+    lessonFormula.hidden = false;
+    formulaNote.hidden = false;
+    formulaNote.textContent = 'H = d · tan(θ) + h_eye';
+    principleDemo.hidden = false;
+    measurementForm.hidden = false;
+    measurementFeedback.hidden = !largeBuildingCorrect;
+    measurementHint.hidden = true;
+    measurementHintButton.textContent = 'Show a hint';
+    measurementSubmit.hidden = largeBuildingCorrect;
+    distanceSlider.max = String(activeMeasurement.distance);
+    distanceSlider.value = String(activeMeasurement.distance);
+    distanceSlider.disabled = true;
+    angleSlider.value = String(activeMeasurement.angle);
+    angleSlider.disabled = true;
+    updatePrincipleDemo();
+    heightResult.hidden = !largeBuildingCorrect;
+    quizOptions.hidden = true;
+    quizFeedback.hidden = true;
+    lessonDoneText.textContent = 'Finish large building survey';
+    lessonDone.hidden = !largeBuildingCorrect;
+    nextPhaseButton.hidden = true;
+    timedChallengeTimer.hidden = true;
+    player.x = 455;
+    lessonCard.hidden = false;
   }
 
   function beginObservationPointChallenge() {
@@ -2323,6 +2440,16 @@
       nextPhaseButton.textContent = 'Continue advanced challenge →';
       nextPhaseButton.hidden = false;
     }
+    if (currentPhase === 19 && phaseNineteenComplete) {
+      objectiveText.textContent = 'Advanced survey complete · observatory verified';
+      nextPhaseButton.textContent = 'Measure a large building →';
+      nextPhaseButton.hidden = false;
+    }
+    if (currentPhase === 20 && !phaseTwentyComplete) {
+      objectiveText.textContent = 'Measure the large building';
+      nextPhaseButton.textContent = 'Continue large building survey →';
+      nextPhaseButton.hidden = false;
+    }
   }
 
   function checkTreeMeasurement(event) {
@@ -2356,10 +2483,11 @@
     multiObjectCorrect = currentPhase === 18;
     if (multiObjectCorrect) multiObjectResults[multiObjectStep] = enteredHeight;
     advancedHeightCorrect = currentPhase === 19 && advancedChallengeStep === 0;
+    largeBuildingCorrect = currentPhase === 20;
     heightResult.hidden = false;
-    const targetName = currentPhase === 7 ? 'streetlight' : currentPhase === 8 || currentPhase === 11 || currentPhase === 12 ? 'small building' : currentPhase === 13 ? 'tall tree' : currentPhase === 14 ? 'tower' : currentPhase === 17 ? timedChallengeScenarios[timedChallengeStep].target : currentPhase === 18 ? multiObjectScenarios[multiObjectStep].target : currentPhase === 19 ? 'observatory' : 'small tree';
+    const targetName = currentPhase === 7 ? 'streetlight' : currentPhase === 8 || currentPhase === 11 || currentPhase === 12 ? 'small building' : currentPhase === 13 ? 'tall tree' : currentPhase === 14 ? 'tower' : currentPhase === 17 ? timedChallengeScenarios[timedChallengeStep].target : currentPhase === 18 ? multiObjectScenarios[multiObjectStep].target : currentPhase === 19 ? 'observatory' : currentPhase === 20 ? 'large building' : 'small tree';
     const verticalRise = activeMeasurement.distance * Math.tan(activeMeasurement.angle * Math.PI / 180);
-    measurementFeedback.textContent = currentPhase === 11 || currentPhase === 12 || currentPhase === 13 || currentPhase === 14 || currentPhase === 18 || currentPhase === 19
+    measurementFeedback.textContent = currentPhase === 11 || currentPhase === 12 || currentPhase === 13 || currentPhase === 14 || currentPhase === 18 || currentPhase === 19 || currentPhase === 20
       ? `Correct. Rise = ${activeMeasurement.distance} × tan(${activeMeasurement.angle}°) ≈ ${verticalRise.toFixed(2)} m; add ${activeMeasurement.eyeHeight.toFixed(1)} m to get H ≈ ${expectedHeight.toFixed(2)} m, or ${expectedHeight.toFixed(1)} m.`
       : `Correct — the ${targetName} is about ${expectedHeight.toFixed(1)} m tall.`;
     measurementFeedback.hidden = false;
@@ -2622,11 +2750,22 @@
       if (advancedAngleCorrect) {
         phaseNineteenComplete = true;
         closeLesson();
-        nextPhaseButton.hidden = true;
         objectiveText.textContent = 'Advanced survey complete · observatory verified';
         progressText.textContent = 'PHASE 19 COMPLETE';
+        nextPhaseButton.textContent = 'Measure a large building →';
+        nextPhaseButton.hidden = false;
         showToast('Two survey stations agree: the observatory is about 34.4 m tall.');
       }
+      return;
+    }
+
+    if (currentPhase === 20 && largeBuildingCorrect && !phaseTwentyComplete) {
+      phaseTwentyComplete = true;
+      closeLesson();
+      nextPhaseButton.hidden = true;
+      objectiveText.textContent = `Large building measured · ${heightValue.textContent}`;
+      progressText.textContent = 'PHASE 20 COMPLETE';
+      showToast(`Large building measured at about ${heightValue.textContent}.`);
       return;
     }
 
@@ -2808,7 +2947,15 @@
       return;
     }
     if (currentPhase === 19) {
-      beginAdvancedChallenge();
+      if (phaseNineteenComplete) {
+        beginLargeBuildingChallenge();
+      } else {
+        beginAdvancedChallenge();
+      }
+      return;
+    }
+    if (currentPhase === 20) {
+      beginLargeBuildingChallenge();
       return;
     }
     if (currentPhase === 4) {
