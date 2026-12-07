@@ -138,6 +138,36 @@
   const largeBuildingReadings = { distance: 48, angle: 42, eyeHeight: 1.7 };
   const monumentReadings = { distance: 58, angle: 38, eyeHeight: 1.7 };
   const difficultCalculationReadings = { distance: 57, angle: 37, eyeHeight: 1.7 };
+  const hiddenMeasurementClues = [
+    {
+      key: 'distance',
+      title: 'Find the hidden tape reading',
+      prompt: 'The faded tape marker is two metres past the 40 m post. Which horizontal distance was recorded?',
+      answer: '42 m',
+      choices: ['39 m', '42 m', '45 m'],
+      value: 42,
+      explanation: 'The tape marker is 2 m beyond 40 m, so the horizontal distance is 42 m.'
+    },
+    {
+      key: 'angle',
+      title: 'Recover the sighting angle',
+      prompt: 'The angle card says the elevation is 3° above 30°. Which angle did the filament record?',
+      answer: '33°',
+      choices: ['31°', '33°', '36°'],
+      value: 33,
+      explanation: '30° + 3° gives a 33° angle of elevation.'
+    },
+    {
+      key: 'eyeHeight',
+      title: 'Check the instrument height',
+      prompt: 'The observer mark is 0.2 m below the 1.8 m line. What eye height should be added?',
+      answer: '1.6 m',
+      choices: ['1.4 m', '1.6 m', '1.8 m'],
+      value: 1.6,
+      explanation: '1.8 m − 0.2 m gives an eye height of 1.6 m.'
+    }
+  ];
+  const hiddenChallengeReadings = { distance: 0, angle: 0, eyeHeight: 0 };
   const timedChallengeDuration = 90;
   const tools = [
     {
@@ -195,6 +225,7 @@
   let phaseTwentyComplete = false;
   let phaseTwentyOneComplete = false;
   let phaseTwentyTwoComplete = false;
+  let phaseTwentyThreeComplete = false;
   let measurementCorrect = false;
   let challengeCorrect = false;
   let streetlightCorrect = false;
@@ -226,6 +257,9 @@
   let difficultRiseCorrect = false;
   let difficultTotalCorrect = false;
   let difficultRiseEntered = 0;
+  let hiddenChallengeStep = 0;
+  let hiddenClueCorrect = false;
+  let hiddenMeasurementCorrect = false;
   let activeMeasurement = smallTreeReadings;
   let frameTime = 0;
   let toastTimer;
@@ -515,6 +549,15 @@
     context.fillStyle = '#edf2e8';
     context.font = '8px monospace';
     context.fillText('MEMORIAL MONUMENT', 838, 137);
+    context.restore();
+  }
+
+  function drawHiddenChallengeMonument() {
+    context.save();
+    context.translate(0, 470);
+    context.scale(1, .84);
+    context.translate(0, -470);
+    drawTallMonument();
     context.restore();
   }
 
@@ -1065,10 +1108,23 @@
       context.fill();
     }
 
+    if (currentPhase === 23 && hiddenChallengeStep < hiddenMeasurementClues.length) {
+      context.save();
+      context.globalAlpha = .28;
+      drawHiddenChallengeMonument();
+      context.restore();
+      drawPlayer(time);
+      context.fillStyle = 'rgba(19, 46, 34, .18)';
+      context.fillRect(0, 0, sceneWidth, sceneHeight);
+      return;
+    }
+
     if (currentPhase === 20) {
       drawLargeBuilding();
     } else if (currentPhase === 21 || currentPhase === 22) {
       drawTallMonument();
+    } else if (currentPhase === 23) {
+      drawHiddenChallengeMonument();
     } else if (currentLevel >= 3 && (
       currentPhase === 14
       || currentPhase === 16
@@ -2291,6 +2347,131 @@
     }
   }
 
+  function showHiddenMeasurementClue() {
+    const clue = hiddenMeasurementClues[hiddenChallengeStep];
+    activeMeasurement = smallTreeReadings;
+    objectiveText.textContent = 'Recover the hidden measurement clues';
+    progressText.textContent = `HIDDEN CLUE ${hiddenChallengeStep + 1}/${hiddenMeasurementClues.length}`;
+    lessonTitle.textContent = clue.title;
+    lessonDescription.textContent = clue.prompt;
+    lessonSubhead.textContent = `FIELD NOTE ${hiddenChallengeStep + 1} OF ${hiddenMeasurementClues.length}`;
+    lessonDetail.textContent = 'Read each concealed field note, recover its measurement, then use all three readings to calculate the monument height.';
+    canvas.setAttribute('aria-label', 'Hazy monument scene with the survey readings hidden');
+    lessonFormula.hidden = true;
+    formulaNote.hidden = true;
+    principleDemo.hidden = true;
+    measurementForm.hidden = true;
+    measurementHint.hidden = true;
+    heightResult.hidden = true;
+    quizOptions.replaceChildren();
+    quizOptions.setAttribute('aria-label', `Choose the hidden ${clue.key} measurement`);
+    for (const choice of clue.choices) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = choice;
+      button.disabled = hiddenClueCorrect;
+      if (hiddenClueCorrect && choice === clue.answer) button.classList.add('is-correct');
+      button.addEventListener('click', () => answerHiddenMeasurementClue(button, choice));
+      quizOptions.appendChild(button);
+    }
+    quizOptions.hidden = false;
+    quizFeedback.classList.toggle('is-correct', hiddenClueCorrect);
+    quizFeedback.hidden = !hiddenClueCorrect;
+    quizFeedback.textContent = hiddenClueCorrect ? clue.explanation : '';
+    lessonDoneText.textContent = hiddenChallengeStep < hiddenMeasurementClues.length - 1
+      ? 'Reveal the next hidden clue'
+      : 'Use the hidden measurements';
+    lessonDone.hidden = !hiddenClueCorrect;
+    nextPhaseButton.hidden = true;
+    timedChallengeTimer.hidden = true;
+    lessonCard.hidden = false;
+  }
+
+  function showHiddenMeasurementForm() {
+    activeMeasurement = hiddenChallengeReadings;
+    objectiveText.textContent = 'Calculate the hidden monument height';
+    progressText.textContent = 'HIDDEN MEASUREMENTS FOUND';
+    lessonTitle.textContent = 'Solve the concealed survey';
+    lessonDescription.textContent = `The hidden readings are ${activeMeasurement.distance}.0 m, ${activeMeasurement.angle}°, and ${activeMeasurement.eyeHeight.toFixed(1)} m eye height. Calculate the monument’s total height.`;
+    lessonSubhead.textContent = 'FINAL HIDDEN MEASUREMENT';
+    lessonDetail.textContent = 'Combine the recovered horizontal distance, angle of elevation, and eye height.';
+    canvas.setAttribute('aria-label', 'Revealed monument with the recovered survey baseline and sightline');
+    measurementQuestionLabel.firstChild.textContent = 'Calculate the hidden monument’s total height ';
+    lessonFormula.hidden = false;
+    formulaNote.hidden = false;
+    formulaNote.textContent = 'H = d · tan(θ) + h_eye';
+    principleDemo.hidden = false;
+    measurementForm.hidden = false;
+    measurementHint.hidden = true;
+    measurementHintButton.textContent = 'Show a hint';
+    heightResult.hidden = !hiddenMeasurementCorrect;
+    measurementFeedback.hidden = !hiddenMeasurementCorrect;
+    measurementSubmit.hidden = hiddenMeasurementCorrect;
+    distanceSlider.max = String(activeMeasurement.distance);
+    distanceSlider.value = String(activeMeasurement.distance);
+    distanceSlider.disabled = true;
+    angleSlider.value = String(activeMeasurement.angle);
+    angleSlider.disabled = true;
+    updatePrincipleDemo();
+    quizOptions.hidden = true;
+    quizFeedback.hidden = true;
+    lessonDoneText.textContent = 'Finish hidden measurement challenge';
+    lessonDone.hidden = !hiddenMeasurementCorrect;
+    nextPhaseButton.hidden = true;
+    timedChallengeTimer.hidden = true;
+    lessonCard.hidden = false;
+  }
+
+  function beginHiddenMeasurementChallenge() {
+    if (!phaseTwentyTwoComplete || phaseTwentyThreeComplete) return;
+    if (currentPhase !== 23) {
+      hiddenChallengeStep = 0;
+      hiddenClueCorrect = false;
+      hiddenMeasurementCorrect = false;
+      hiddenChallengeReadings.distance = 0;
+      hiddenChallengeReadings.angle = 0;
+      hiddenChallengeReadings.eyeHeight = 0;
+      heightAnswer.value = '';
+    }
+    currentPhase = 23;
+    currentLevel = 4;
+    levelLabel.textContent = 'LEVEL 04';
+    levelSubtitle.textContent = 'MASTER HYPSOMETER';
+    phaseLabel.textContent = 'PHASE 23 / 25';
+    siteLabel.textContent = 'FIELD SITE 10';
+    sceneLocation.textContent = 'SHROUDED MEMORIAL RIDGE';
+    lessonEyebrow.textContent = 'LEVEL 04 · PHASE 23';
+    player.x = 455;
+    timedChallengeTimer.hidden = true;
+    if (hiddenChallengeStep < hiddenMeasurementClues.length) {
+      showHiddenMeasurementClue();
+    } else {
+      showHiddenMeasurementForm();
+    }
+  }
+
+  function answerHiddenMeasurementClue(selectedButton, choice) {
+    if (hiddenClueCorrect) return;
+    const clue = hiddenMeasurementClues[hiddenChallengeStep];
+    if (choice !== clue.answer) {
+      quizFeedback.textContent = 'Not quite. Re-read the field note and check how it relates to each measurement choice.';
+      quizFeedback.hidden = false;
+      quizFeedback.classList.remove('is-correct');
+      return;
+    }
+
+    hiddenChallengeReadings[clue.key] = clue.value;
+    hiddenClueCorrect = true;
+    quizOptions.querySelectorAll('button').forEach((button) => {
+      button.disabled = true;
+    });
+    selectedButton.classList.add('is-correct');
+    quizFeedback.textContent = clue.explanation;
+    quizFeedback.hidden = false;
+    quizFeedback.classList.add('is-correct');
+    lessonDone.hidden = false;
+  }
+
   function beginObservationPointChallenge() {
     if (!phaseEightComplete || phaseNineComplete) return;
     currentPhase = 9;
@@ -2691,6 +2872,16 @@
       nextPhaseButton.textContent = 'Continue difficult calculation →';
       nextPhaseButton.hidden = false;
     }
+    if (currentPhase === 22 && phaseTwentyTwoComplete) {
+      objectiveText.textContent = `Difficult calculation solved · ${heightValue.textContent}`;
+      nextPhaseButton.textContent = 'Begin the hidden measurement challenge →';
+      nextPhaseButton.hidden = false;
+    }
+    if (currentPhase === 23 && !phaseTwentyThreeComplete) {
+      objectiveText.textContent = 'Recover the hidden measurement clues';
+      nextPhaseButton.textContent = 'Continue hidden challenge →';
+      nextPhaseButton.hidden = false;
+    }
   }
 
   function checkTreeMeasurement(event) {
@@ -2730,16 +2921,17 @@
     advancedHeightCorrect = currentPhase === 19 && advancedChallengeStep === 0;
     largeBuildingCorrect = currentPhase === 20;
     monumentCorrect = currentPhase === 21;
+    hiddenMeasurementCorrect = currentPhase === 23;
     difficultRiseCorrect = currentPhase === 22 && difficultCalculationStep === 0;
     difficultTotalCorrect = currentPhase === 22 && difficultCalculationStep === 1;
     if (difficultRiseCorrect) difficultRiseEntered = enteredHeight;
     heightResult.hidden = difficultRiseCorrect;
-    const targetName = currentPhase === 7 ? 'streetlight' : currentPhase === 8 || currentPhase === 11 || currentPhase === 12 ? 'small building' : currentPhase === 13 ? 'tall tree' : currentPhase === 14 ? 'tower' : currentPhase === 17 ? timedChallengeScenarios[timedChallengeStep].target : currentPhase === 18 ? multiObjectScenarios[multiObjectStep].target : currentPhase === 19 ? 'observatory' : currentPhase === 20 ? 'large building' : currentPhase === 21 || currentPhase === 22 ? 'monument' : 'small tree';
+    const targetName = currentPhase === 7 ? 'streetlight' : currentPhase === 8 || currentPhase === 11 || currentPhase === 12 ? 'small building' : currentPhase === 13 ? 'tall tree' : currentPhase === 14 ? 'tower' : currentPhase === 17 ? timedChallengeScenarios[timedChallengeStep].target : currentPhase === 18 ? multiObjectScenarios[multiObjectStep].target : currentPhase === 19 ? 'observatory' : currentPhase === 20 ? 'large building' : currentPhase === 21 || currentPhase === 22 ? 'monument' : currentPhase === 23 ? 'hidden monument' : 'small tree';
     if (difficultRiseCorrect) {
       measurementFeedback.textContent = `Correct. R = ${activeMeasurement.distance} × tan(${activeMeasurement.angle}°) ≈ ${verticalRise.toFixed(2)} m. Add the ${activeMeasurement.eyeHeight.toFixed(1)} m eye height in the next step.`;
     } else if (difficultTotalCorrect) {
       measurementFeedback.textContent = `Correct. H = R + h_eye ≈ ${verticalRise.toFixed(2)} + ${activeMeasurement.eyeHeight.toFixed(1)} = ${expectedHeight.toFixed(2)} m, or ${expectedHeight.toFixed(1)} m.`;
-    } else if (currentPhase === 11 || currentPhase === 12 || currentPhase === 13 || currentPhase === 14 || currentPhase === 18 || currentPhase === 19 || currentPhase === 20 || currentPhase === 21) {
+    } else if (currentPhase === 11 || currentPhase === 12 || currentPhase === 13 || currentPhase === 14 || currentPhase === 18 || currentPhase === 19 || currentPhase === 20 || currentPhase === 21 || currentPhase === 23) {
       measurementFeedback.textContent = `Correct. Rise = ${activeMeasurement.distance} × tan(${activeMeasurement.angle}°) ≈ ${verticalRise.toFixed(2)} m; add ${activeMeasurement.eyeHeight.toFixed(1)} m to get H ≈ ${expectedHeight.toFixed(2)} m, or ${expectedHeight.toFixed(1)} m.`;
     } else {
       measurementFeedback.textContent = `Correct — the ${targetName} is about ${expectedHeight.toFixed(1)} m tall.`;
@@ -3047,11 +3239,37 @@
       if (difficultTotalCorrect) {
         phaseTwentyTwoComplete = true;
         closeLesson();
-        nextPhaseButton.hidden = true;
         objectiveText.textContent = `Difficult calculation solved · ${heightValue.textContent}`;
         progressText.textContent = 'PHASE 22 COMPLETE';
+        nextPhaseButton.textContent = 'Begin the hidden measurement challenge →';
+        nextPhaseButton.hidden = false;
         showToast(`The monument’s total height is about ${heightValue.textContent}.`);
       }
+      return;
+    }
+
+    if (currentPhase === 23 && hiddenClueCorrect && !phaseTwentyThreeComplete) {
+      if (hiddenChallengeStep < hiddenMeasurementClues.length - 1) {
+        hiddenChallengeStep += 1;
+        hiddenClueCorrect = false;
+        showHiddenMeasurementClue();
+        return;
+      }
+
+      hiddenChallengeStep = hiddenMeasurementClues.length;
+      hiddenClueCorrect = false;
+      heightAnswer.value = '';
+      showHiddenMeasurementForm();
+      return;
+    }
+
+    if (currentPhase === 23 && hiddenMeasurementCorrect && !phaseTwentyThreeComplete) {
+      phaseTwentyThreeComplete = true;
+      closeLesson();
+      nextPhaseButton.hidden = true;
+      objectiveText.textContent = `Hidden measurement solved · ${heightValue.textContent}`;
+      progressText.textContent = 'PHASE 23 COMPLETE';
+      showToast(`Hidden monument measured at about ${heightValue.textContent}.`);
       return;
     }
 
@@ -3257,7 +3475,15 @@
       return;
     }
     if (currentPhase === 22) {
-      beginDifficultCalculationChallenge();
+      if (phaseTwentyTwoComplete) {
+        beginHiddenMeasurementChallenge();
+      } else {
+        beginDifficultCalculationChallenge();
+      }
+      return;
+    }
+    if (currentPhase === 23) {
+      beginHiddenMeasurementChallenge();
       return;
     }
     if (currentPhase === 4) {
