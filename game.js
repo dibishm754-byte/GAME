@@ -137,6 +137,7 @@
   ];
   const largeBuildingReadings = { distance: 48, angle: 42, eyeHeight: 1.7 };
   const monumentReadings = { distance: 58, angle: 38, eyeHeight: 1.7 };
+  const difficultCalculationReadings = { distance: 57, angle: 37, eyeHeight: 1.7 };
   const timedChallengeDuration = 90;
   const tools = [
     {
@@ -193,6 +194,7 @@
   let phaseNineteenComplete = false;
   let phaseTwentyComplete = false;
   let phaseTwentyOneComplete = false;
+  let phaseTwentyTwoComplete = false;
   let measurementCorrect = false;
   let challengeCorrect = false;
   let streetlightCorrect = false;
@@ -220,6 +222,10 @@
   let advancedAngleCorrect = false;
   let largeBuildingCorrect = false;
   let monumentCorrect = false;
+  let difficultCalculationStep = 0;
+  let difficultRiseCorrect = false;
+  let difficultTotalCorrect = false;
+  let difficultRiseEntered = 0;
   let activeMeasurement = smallTreeReadings;
   let frameTime = 0;
   let toastTimer;
@@ -1061,7 +1067,7 @@
 
     if (currentPhase === 20) {
       drawLargeBuilding();
-    } else if (currentPhase === 21) {
+    } else if (currentPhase === 21 || currentPhase === 22) {
       drawTallMonument();
     } else if (currentLevel >= 3 && (
       currentPhase === 14
@@ -2187,6 +2193,104 @@
     lessonCard.hidden = false;
   }
 
+  function showDifficultRiseStep() {
+    activeMeasurement = difficultCalculationReadings;
+    objectiveText.textContent = 'Solve the monument height calculation';
+    progressText.textContent = 'DIFFICULT CALCULATION 1/2';
+    lessonTitle.textContent = 'Find the vertical rise';
+    lessonDescription.textContent = `The monument is ${activeMeasurement.distance}.0 m away, the elevation angle is ${activeMeasurement.angle}°, and your eye height is ${activeMeasurement.eyeHeight.toFixed(1)} m. First calculate only the rise above your eye.`;
+    lessonSubhead.textContent = 'STEP 1 · TANGENT RISE';
+    lessonDetail.textContent = 'Do not add your eye height yet. Keep that measurement for the final step.';
+    canvas.setAttribute('aria-label', 'Monument sightline and horizontal baseline for the first calculation step');
+    lessonFormula.hidden = true;
+    formulaNote.hidden = false;
+    formulaNote.textContent = 'R = d · tan(θ)';
+    principleDemo.hidden = false;
+    measurementForm.hidden = false;
+    measurementQuestionLabel.firstChild.textContent = 'Calculate the vertical rise above eye level ';
+    measurementHint.hidden = true;
+    measurementHintButton.textContent = 'Show a hint';
+    measurementHint.textContent = 'Use R = d × tan(θ). Do not add eye height until the next step.';
+    measurementSubmit.hidden = difficultRiseCorrect;
+    distanceSlider.max = String(activeMeasurement.distance);
+    distanceSlider.value = String(activeMeasurement.distance);
+    distanceSlider.disabled = true;
+    angleSlider.value = String(activeMeasurement.angle);
+    angleSlider.disabled = true;
+    updatePrincipleDemo();
+    heightResult.hidden = true;
+    measurementFeedback.hidden = !difficultRiseCorrect;
+    quizOptions.hidden = true;
+    quizFeedback.hidden = true;
+    lessonDoneText.textContent = 'Add eye height to continue';
+    lessonDone.hidden = !difficultRiseCorrect;
+    nextPhaseButton.hidden = true;
+    timedChallengeTimer.hidden = true;
+    lessonCard.hidden = false;
+  }
+
+  function showDifficultTotalStep() {
+    activeMeasurement = difficultCalculationReadings;
+    objectiveText.textContent = 'Finish the monument height calculation';
+    progressText.textContent = 'DIFFICULT CALCULATION 2/2';
+    lessonTitle.textContent = 'Add eye height for the total';
+    lessonDescription.textContent = `Your calculated rise was ${difficultRiseEntered.toFixed(1)} m. Add the hypsometer’s ${activeMeasurement.eyeHeight.toFixed(1)} m eye height to find the monument’s full height.`;
+    lessonSubhead.textContent = 'STEP 2 · TOTAL HEIGHT';
+    lessonDetail.textContent = 'A height measured from eye level is only the vertical rise. Include the instrument’s height above the ground.';
+    canvas.setAttribute('aria-label', 'Monument sightline and horizontal baseline for the final total-height calculation');
+    lessonFormula.hidden = true;
+    formulaNote.hidden = false;
+    formulaNote.textContent = 'H = R + h_eye';
+    principleDemo.hidden = false;
+    measurementForm.hidden = false;
+    measurementQuestionLabel.firstChild.textContent = 'Calculate the monument’s total height ';
+    measurementHint.hidden = true;
+    measurementHintButton.textContent = 'Show a hint';
+    measurementHint.textContent = 'Add the observer’s eye height to the vertical rise: H = R + h_eye.';
+    measurementSubmit.hidden = difficultTotalCorrect;
+    distanceSlider.max = String(activeMeasurement.distance);
+    distanceSlider.value = String(activeMeasurement.distance);
+    distanceSlider.disabled = true;
+    angleSlider.value = String(activeMeasurement.angle);
+    angleSlider.disabled = true;
+    updatePrincipleDemo();
+    heightResult.hidden = !difficultTotalCorrect;
+    measurementFeedback.hidden = !difficultTotalCorrect;
+    quizOptions.hidden = true;
+    quizFeedback.hidden = true;
+    lessonDoneText.textContent = 'Finish difficult calculation';
+    lessonDone.hidden = !difficultTotalCorrect;
+    nextPhaseButton.hidden = true;
+    timedChallengeTimer.hidden = true;
+    lessonCard.hidden = false;
+  }
+
+  function beginDifficultCalculationChallenge() {
+    if (!phaseTwentyOneComplete || phaseTwentyTwoComplete) return;
+    if (currentPhase !== 22) {
+      difficultCalculationStep = 0;
+      difficultRiseCorrect = false;
+      difficultTotalCorrect = false;
+      difficultRiseEntered = 0;
+      heightAnswer.value = '';
+    }
+    currentPhase = 22;
+    currentLevel = 4;
+    levelLabel.textContent = 'LEVEL 04';
+    levelSubtitle.textContent = 'MASTER HYPSOMETER';
+    phaseLabel.textContent = 'PHASE 22 / 25';
+    siteLabel.textContent = 'FIELD SITE 09';
+    sceneLocation.textContent = 'MEMORIAL RIDGE';
+    lessonEyebrow.textContent = 'LEVEL 04 · PHASE 22';
+    player.x = 455;
+    timedChallengeTimer.hidden = true;
+    if (difficultCalculationStep === 0) {
+      showDifficultRiseStep();
+    } else {
+      showDifficultTotalStep();
+    }
+  }
+
   function beginObservationPointChallenge() {
     if (!phaseEightComplete || phaseNineComplete) return;
     currentPhase = 9;
@@ -2577,6 +2681,16 @@
       nextPhaseButton.textContent = 'Continue monument survey →';
       nextPhaseButton.hidden = false;
     }
+    if (currentPhase === 21 && phaseTwentyOneComplete) {
+      objectiveText.textContent = `Tall monument measured · ${heightValue.textContent}`;
+      nextPhaseButton.textContent = 'Solve a difficult height calculation →';
+      nextPhaseButton.hidden = false;
+    }
+    if (currentPhase === 22 && !phaseTwentyTwoComplete) {
+      objectiveText.textContent = 'Solve the monument height calculation';
+      nextPhaseButton.textContent = 'Continue difficult calculation →';
+      nextPhaseButton.hidden = false;
+    }
   }
 
   function checkTreeMeasurement(event) {
@@ -2590,9 +2704,13 @@
       return;
     }
 
-    const expectedHeight = activeMeasurement.distance * Math.tan(activeMeasurement.angle * Math.PI / 180) + activeMeasurement.eyeHeight;
-    if (Math.abs(enteredHeight - expectedHeight) > .15) {
-      measurementFeedback.textContent = `Not quite. Find the vertical rise with ${activeMeasurement.distance} × tan(${activeMeasurement.angle}°), then add the ${activeMeasurement.eyeHeight} m eye height.`;
+    const verticalRise = activeMeasurement.distance * Math.tan(activeMeasurement.angle * Math.PI / 180);
+    const expectedHeight = verticalRise + activeMeasurement.eyeHeight;
+    const expectedAnswer = currentPhase === 22 && difficultCalculationStep === 0 ? verticalRise : expectedHeight;
+    if (Math.abs(enteredHeight - expectedAnswer) > .15) {
+      measurementFeedback.textContent = currentPhase === 22 && difficultCalculationStep === 0
+        ? `Not quite. Find only the vertical rise with ${activeMeasurement.distance} × tan(${activeMeasurement.angle}°); save the eye height for the next step.`
+        : `Not quite. Find the vertical rise with ${activeMeasurement.distance} × tan(${activeMeasurement.angle}°), then add the ${activeMeasurement.eyeHeight} m eye height.`;
       measurementFeedback.hidden = false;
       measurementFeedback.classList.remove('is-correct');
       return;
@@ -2612,12 +2730,20 @@
     advancedHeightCorrect = currentPhase === 19 && advancedChallengeStep === 0;
     largeBuildingCorrect = currentPhase === 20;
     monumentCorrect = currentPhase === 21;
-    heightResult.hidden = false;
-    const targetName = currentPhase === 7 ? 'streetlight' : currentPhase === 8 || currentPhase === 11 || currentPhase === 12 ? 'small building' : currentPhase === 13 ? 'tall tree' : currentPhase === 14 ? 'tower' : currentPhase === 17 ? timedChallengeScenarios[timedChallengeStep].target : currentPhase === 18 ? multiObjectScenarios[multiObjectStep].target : currentPhase === 19 ? 'observatory' : currentPhase === 20 ? 'large building' : currentPhase === 21 ? 'monument' : 'small tree';
-    const verticalRise = activeMeasurement.distance * Math.tan(activeMeasurement.angle * Math.PI / 180);
-    measurementFeedback.textContent = currentPhase === 11 || currentPhase === 12 || currentPhase === 13 || currentPhase === 14 || currentPhase === 18 || currentPhase === 19 || currentPhase === 20 || currentPhase === 21
-      ? `Correct. Rise = ${activeMeasurement.distance} × tan(${activeMeasurement.angle}°) ≈ ${verticalRise.toFixed(2)} m; add ${activeMeasurement.eyeHeight.toFixed(1)} m to get H ≈ ${expectedHeight.toFixed(2)} m, or ${expectedHeight.toFixed(1)} m.`
-      : `Correct — the ${targetName} is about ${expectedHeight.toFixed(1)} m tall.`;
+    difficultRiseCorrect = currentPhase === 22 && difficultCalculationStep === 0;
+    difficultTotalCorrect = currentPhase === 22 && difficultCalculationStep === 1;
+    if (difficultRiseCorrect) difficultRiseEntered = enteredHeight;
+    heightResult.hidden = difficultRiseCorrect;
+    const targetName = currentPhase === 7 ? 'streetlight' : currentPhase === 8 || currentPhase === 11 || currentPhase === 12 ? 'small building' : currentPhase === 13 ? 'tall tree' : currentPhase === 14 ? 'tower' : currentPhase === 17 ? timedChallengeScenarios[timedChallengeStep].target : currentPhase === 18 ? multiObjectScenarios[multiObjectStep].target : currentPhase === 19 ? 'observatory' : currentPhase === 20 ? 'large building' : currentPhase === 21 || currentPhase === 22 ? 'monument' : 'small tree';
+    if (difficultRiseCorrect) {
+      measurementFeedback.textContent = `Correct. R = ${activeMeasurement.distance} × tan(${activeMeasurement.angle}°) ≈ ${verticalRise.toFixed(2)} m. Add the ${activeMeasurement.eyeHeight.toFixed(1)} m eye height in the next step.`;
+    } else if (difficultTotalCorrect) {
+      measurementFeedback.textContent = `Correct. H = R + h_eye ≈ ${verticalRise.toFixed(2)} + ${activeMeasurement.eyeHeight.toFixed(1)} = ${expectedHeight.toFixed(2)} m, or ${expectedHeight.toFixed(1)} m.`;
+    } else if (currentPhase === 11 || currentPhase === 12 || currentPhase === 13 || currentPhase === 14 || currentPhase === 18 || currentPhase === 19 || currentPhase === 20 || currentPhase === 21) {
+      measurementFeedback.textContent = `Correct. Rise = ${activeMeasurement.distance} × tan(${activeMeasurement.angle}°) ≈ ${verticalRise.toFixed(2)} m; add ${activeMeasurement.eyeHeight.toFixed(1)} m to get H ≈ ${expectedHeight.toFixed(2)} m, or ${expectedHeight.toFixed(1)} m.`;
+    } else {
+      measurementFeedback.textContent = `Correct — the ${targetName} is about ${expectedHeight.toFixed(1)} m tall.`;
+    }
     measurementFeedback.hidden = false;
     measurementFeedback.classList.add('is-correct');
     measurementSubmit.hidden = true;
@@ -2901,10 +3027,31 @@
     if (currentPhase === 21 && monumentCorrect && !phaseTwentyOneComplete) {
       phaseTwentyOneComplete = true;
       closeLesson();
-      nextPhaseButton.hidden = true;
       objectiveText.textContent = `Tall monument measured · ${heightValue.textContent}`;
       progressText.textContent = 'PHASE 21 COMPLETE';
+      nextPhaseButton.textContent = 'Solve a difficult height calculation →';
+      nextPhaseButton.hidden = false;
       showToast(`Tall monument measured at about ${heightValue.textContent}.`);
+      return;
+    }
+
+    if (currentPhase === 22 && (difficultRiseCorrect || difficultTotalCorrect) && !phaseTwentyTwoComplete) {
+      if (difficultCalculationStep === 0) {
+        difficultCalculationStep = 1;
+        difficultRiseCorrect = false;
+        heightAnswer.value = '';
+        showDifficultTotalStep();
+        return;
+      }
+
+      if (difficultTotalCorrect) {
+        phaseTwentyTwoComplete = true;
+        closeLesson();
+        nextPhaseButton.hidden = true;
+        objectiveText.textContent = `Difficult calculation solved · ${heightValue.textContent}`;
+        progressText.textContent = 'PHASE 22 COMPLETE';
+        showToast(`The monument’s total height is about ${heightValue.textContent}.`);
+      }
       return;
     }
 
@@ -3102,7 +3249,15 @@
       return;
     }
     if (currentPhase === 21) {
-      beginTallMonumentChallenge();
+      if (phaseTwentyOneComplete) {
+        beginDifficultCalculationChallenge();
+      } else {
+        beginTallMonumentChallenge();
+      }
+      return;
+    }
+    if (currentPhase === 22) {
+      beginDifficultCalculationChallenge();
       return;
     }
     if (currentPhase === 4) {
