@@ -56,6 +56,7 @@
   const measurementHint = document.getElementById('measurement-hint');
   const measurementFeedback = document.getElementById('measurement-feedback');
   const measurementSubmit = document.getElementById('measurement-submit');
+  const measurementQuestionLabel = document.getElementById('measurement-question-label');
 
   const sceneWidth = 1000;
   const sceneHeight = 600;
@@ -108,10 +109,12 @@
   let phaseEightComplete = false;
   let phaseNineComplete = false;
   let phaseTenComplete = false;
+  let phaseElevenComplete = false;
   let measurementCorrect = false;
   let challengeCorrect = false;
   let streetlightCorrect = false;
   let buildingCorrect = false;
+  let calculationCorrect = false;
   let activeMeasurement = smallTreeReadings;
   let frameTime = 0;
   let toastTimer;
@@ -376,7 +379,7 @@
     context.fillStyle = '#edf2e8';
     context.font = '9px monospace';
     context.textAlign = 'center';
-    const distanceLabel = currentPhase === 10
+    const distanceLabel = currentPhase >= 10
       ? `d = ${activeMeasurement.distance.toFixed(1)} m`
       : `${activeMeasurement.distance.toFixed(1)} m`;
     context.fillText(distanceLabel, labelX, 533);
@@ -847,6 +850,7 @@
     lessonDescription.textContent = 'At the marked survey point, the tree is 6.0 m away. Sight its top at an angle of 22°. Your eye is 1.6 m above the ground.';
     lessonSubhead.textContent = 'YOUR FIELD READINGS';
     lessonDetail.textContent = 'Use the measured distance, sighting angle, and eye height to calculate the tree’s total height.';
+    measurementQuestionLabel.firstChild.textContent = 'Calculate the tree’s total height ';
     formulaNote.textContent = 'Calculate H = d · tan(θ) + h_eye, then enter your estimate in metres.';
     lessonFormula.hidden = false;
     formulaNote.hidden = false;
@@ -883,6 +887,7 @@
     lessonDescription.textContent = 'A second tree stands 8.0 m from the survey point. The filament sights its top at 28°. Your eye is 1.5 m above the ground.';
     lessonSubhead.textContent = 'PUT IT ALL TOGETHER';
     lessonDetail.textContent = 'Use the measured horizontal distance, angle of elevation, and eye height to calculate the total tree height.';
+    measurementQuestionLabel.firstChild.textContent = 'Calculate the tree’s total height ';
     formulaNote.textContent = 'Calculate H = d · tan(θ) + h_eye, then enter your estimate in metres.';
     lessonFormula.hidden = false;
     formulaNote.hidden = false;
@@ -925,6 +930,7 @@
     lessonDescription.textContent = 'At the marked survey point, the streetlight is 12.0 m away. The filament sights its lamp at an angle of 30°. Your eye is 1.6 m above the ground.';
     lessonSubhead.textContent = 'FIELD READINGS';
     lessonDetail.textContent = 'Use the measured horizontal distance, angle of elevation, and eye height to calculate the streetlight’s total height.';
+    measurementQuestionLabel.firstChild.textContent = 'Calculate the streetlight’s total height ';
     formulaNote.textContent = 'Calculate H = d · tan(θ) + h_eye, then enter your estimate in metres.';
     lessonFormula.hidden = false;
     formulaNote.hidden = false;
@@ -968,6 +974,7 @@
     lessonDescription.textContent = 'The small building is 15.0 m from the survey point. Sight its roof at an angle of 20°. Your eye is 1.6 m above the ground.';
     lessonSubhead.textContent = 'FIELD READINGS';
     lessonDetail.textContent = 'Use the measured horizontal distance, angle of elevation, and eye height to calculate the building’s total height.';
+    measurementQuestionLabel.firstChild.textContent = 'Calculate the building’s total height ';
     formulaNote.textContent = 'Calculate H = d · tan(θ) + h_eye, then enter your estimate in metres.';
     lessonFormula.hidden = false;
     formulaNote.hidden = false;
@@ -987,6 +994,50 @@
     quizFeedback.hidden = true;
     lessonDone.hidden = !buildingCorrect;
     lessonDoneText.textContent = 'Finish building measurement';
+    nextPhaseButton.hidden = true;
+    player.x = 455;
+    lessonCard.hidden = false;
+  }
+
+  function beginHeightCalculation() {
+    if (!phaseTenComplete || phaseElevenComplete) return;
+    if (currentPhase !== 11) heightAnswer.value = '';
+    currentPhase = 11;
+    currentLevel = 2;
+    activeMeasurement = buildingReadings;
+    levelLabel.textContent = 'LEVEL 02';
+    levelSubtitle.textContent = 'MEASUREMENT ADVENTURE';
+    phaseLabel.textContent = 'PHASE 11 / 25';
+    siteLabel.textContent = 'FIELD SITE 03';
+    sceneLocation.textContent = 'NORTH CAMPUS COURT';
+    canvas.setAttribute('aria-label', 'Campus scene showing the sightline, baseline distance, and building height');
+    objectiveText.textContent = 'Calculate the building height';
+    progressText.textContent = 'CALCULATE HEIGHT H';
+    lessonEyebrow.textContent = 'LEVEL 02 · PHASE 11';
+    lessonTitle.textContent = 'Calculate the height';
+    lessonDescription.textContent = 'Use the given readings for the small building: horizontal distance 15.0 m, angle of elevation 20°, and eye height 1.6 m.';
+    lessonSubhead.textContent = 'FIND THE TOTAL HEIGHT';
+    lessonDetail.textContent = 'Calculate the vertical rise above your eye, then add the eye height to get the building’s total height.';
+    formulaNote.textContent = 'Substitute the readings into H = d · tan(θ) + h_eye.';
+    measurementQuestionLabel.firstChild.textContent = 'Calculate the building’s total height ';
+    lessonFormula.hidden = false;
+    formulaNote.hidden = false;
+    principleDemo.hidden = false;
+    measurementForm.hidden = false;
+    measurementFeedback.hidden = true;
+    measurementHint.hidden = true;
+    measurementHintButton.textContent = 'Show a hint';
+    measurementSubmit.hidden = calculationCorrect;
+    distanceSlider.value = String(activeMeasurement.distance);
+    distanceSlider.disabled = true;
+    angleSlider.value = String(activeMeasurement.angle);
+    angleSlider.disabled = true;
+    updatePrincipleDemo();
+    heightResult.hidden = !calculationCorrect;
+    quizOptions.hidden = true;
+    quizFeedback.hidden = true;
+    lessonDone.hidden = !calculationCorrect;
+    lessonDoneText.textContent = 'Finish height calculation';
     nextPhaseButton.hidden = true;
     player.x = 455;
     lessonCard.hidden = false;
@@ -1315,6 +1366,11 @@
       nextPhaseButton.textContent = 'Continue distance lesson →';
       nextPhaseButton.hidden = false;
     }
+    if (currentPhase === 11 && !phaseElevenComplete) {
+      objectiveText.textContent = 'Calculate the building height';
+      nextPhaseButton.textContent = 'Continue height calculation →';
+      nextPhaseButton.hidden = false;
+    }
   }
 
   function checkTreeMeasurement(event) {
@@ -1340,9 +1396,13 @@
     challengeCorrect = currentPhase === 6;
     streetlightCorrect = currentPhase === 7;
     buildingCorrect = currentPhase === 8;
+    calculationCorrect = currentPhase === 11;
     heightResult.hidden = false;
-    const targetName = currentPhase === 7 ? 'streetlight' : currentPhase === 8 ? 'small building' : 'small tree';
-    measurementFeedback.textContent = `Correct — the ${targetName} is about ${expectedHeight.toFixed(1)} m tall.`;
+    const targetName = currentPhase === 7 ? 'streetlight' : currentPhase === 8 || currentPhase === 11 ? 'small building' : 'small tree';
+    const verticalRise = activeMeasurement.distance * Math.tan(activeMeasurement.angle * Math.PI / 180);
+    measurementFeedback.textContent = currentPhase === 11
+      ? `Correct. Rise = 15 × tan(20°) ≈ ${verticalRise.toFixed(2)} m; add 1.6 m to get H ≈ ${expectedHeight.toFixed(2)} m, or ${expectedHeight.toFixed(1)} m.`
+      : `Correct — the ${targetName} is about ${expectedHeight.toFixed(1)} m tall.`;
     measurementFeedback.hidden = false;
     measurementFeedback.classList.add('is-correct');
     measurementSubmit.hidden = true;
@@ -1448,10 +1508,21 @@
     if (currentPhase === 10 && answerRevealed && !phaseTenComplete) {
       phaseTenComplete = true;
       closeLesson();
-      nextPhaseButton.hidden = true;
       objectiveText.textContent = 'Horizontal distance identified · d = 15.0 m';
       progressText.textContent = 'PHASE 10 COMPLETE';
+      nextPhaseButton.textContent = 'Calculate the building height →';
+      nextPhaseButton.hidden = false;
       showToast('d is the horizontal distance from point B to the building base.');
+      return;
+    }
+
+    if (currentPhase === 11 && calculationCorrect && !phaseElevenComplete) {
+      phaseElevenComplete = true;
+      closeLesson();
+      nextPhaseButton.hidden = true;
+      objectiveText.textContent = `Building height calculated · ${heightValue.textContent}`;
+      progressText.textContent = 'PHASE 11 COMPLETE';
+      showToast('The building height is calculated using the given measurements.');
       return;
     }
 
@@ -1560,8 +1631,16 @@
       beginObservationPointChallenge();
       return;
     }
+    if (currentPhase === 10 && phaseTenComplete) {
+      beginHeightCalculation();
+      return;
+    }
     if (currentPhase === 10) {
       beginDistanceLesson();
+      return;
+    }
+    if (currentPhase === 11) {
+      beginHeightCalculation();
       return;
     }
     if (currentPhase === 4) {
