@@ -72,6 +72,41 @@
     { target: 'tall tree', readings: tallTreeReadings, height: 17.9, answer: '32°', choices: ['28°', '32°', '40°'] },
     { target: 'lookout tower', readings: towerReadings, height: 20.3, answer: '28°', choices: ['24°', '28°', '32°'] }
   ];
+  const measurementMistakes = [
+    {
+      title: 'Fix the baseline distance',
+      prompt: 'A teammate measured 35 m along the sloped trail to the tower. Which distance belongs in the height formula?',
+      answer: 'Use the horizontal ground distance from the survey point to the tower base.',
+      choices: [
+        'Use the horizontal ground distance from the survey point to the tower base.',
+        'Use the length of the sloped trail.',
+        'Use the distance along the sightline to the tower top.'
+      ],
+      explanation: 'Correct. d is the horizontal ground distance to the tower base, not the sloped path or sightline.'
+    },
+    {
+      title: 'Restore the eye height',
+      prompt: 'A calculation gives a vertical rise of 18.6 m, but the report lists the tower height as 18.6 m. What was missed?',
+      answer: 'Add the 1.7 m eye height to the rise, giving a total height of about 20.3 m.',
+      choices: [
+        'Subtract the 1.7 m eye height from the rise.',
+        'Add the 1.7 m eye height to the rise, giving a total height of about 20.3 m.',
+        'Ignore eye height because the angle already includes it.'
+      ],
+      explanation: 'Correct. The tangent gives rise above the observer, so add 1.7 m to get the tower’s full height.'
+    },
+    {
+      title: 'Correct the angle reference',
+      prompt: 'A teammate recorded 28° between the sightline and the vertical tower. How should the elevation angle be measured?',
+      answer: 'Measure upward from the horizontal eye-level line to the sightline.',
+      choices: [
+        'Measure from the vertical tower to the sightline.',
+        'Measure upward from the horizontal eye-level line to the sightline.',
+        'Measure between the tower and the ground.'
+      ],
+      explanation: 'Correct. The angle of elevation starts at the horizontal eye-level line and rises to the sightline.'
+    }
+  ];
   const tools = [
     {
       id: 'clinometer',
@@ -121,6 +156,7 @@
   let phaseThirteenComplete = false;
   let phaseFourteenComplete = false;
   let phaseFifteenComplete = false;
+  let phaseSixteenComplete = false;
   let measurementCorrect = false;
   let challengeCorrect = false;
   let streetlightCorrect = false;
@@ -132,6 +168,8 @@
   let towerCorrect = false;
   let anglePuzzleStep = 0;
   let anglePuzzleAnswered = false;
+  let mistakePuzzleStep = 0;
+  let mistakePuzzleAnswered = false;
   let activeMeasurement = smallTreeReadings;
   let frameTime = 0;
   let toastTimer;
@@ -836,7 +874,7 @@
       context.fill();
     }
 
-    if (currentLevel === 3 && (currentPhase === 14 || (currentPhase === 15 && anglePuzzleStep === 1))) {
+    if (currentLevel === 3 && (currentPhase === 14 || currentPhase === 16 || (currentPhase === 15 && anglePuzzleStep === 1))) {
       drawLookoutTower();
     } else {
       drawTree();
@@ -1402,6 +1440,90 @@
     lessonDone.hidden = false;
   }
 
+  function showMeasurementMistake() {
+    const mistake = measurementMistakes[mistakePuzzleStep];
+    progressText.textContent = `MEASUREMENT ERRORS ${mistakePuzzleStep + 1}/${measurementMistakes.length}`;
+    lessonTitle.textContent = mistake.title;
+    lessonDescription.textContent = mistake.prompt;
+    lessonSubhead.textContent = `MEASUREMENT ERROR ${mistakePuzzleStep + 1} OF ${measurementMistakes.length}`;
+    lessonDetail.textContent = 'Check that the observation distance, angle reference, and eye height are used in the right way.';
+    formulaNote.textContent = 'H = d · tan(θ) + h_eye';
+    canvas.setAttribute('aria-label', 'Lookout tower survey scene for identifying a measurement mistake');
+    distanceSlider.max = String(activeMeasurement.distance);
+    distanceSlider.value = String(activeMeasurement.distance);
+    distanceSlider.disabled = true;
+    angleSlider.value = String(activeMeasurement.angle);
+    angleSlider.disabled = true;
+    updatePrincipleDemo();
+    heightResult.hidden = true;
+    quizOptions.replaceChildren();
+    quizOptions.setAttribute('aria-label', `Choose the correction for: ${mistake.title}`);
+    for (const choice of mistake.choices) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = choice;
+      button.disabled = mistakePuzzleAnswered;
+      if (mistakePuzzleAnswered && choice === mistake.answer) button.classList.add('is-correct');
+      button.addEventListener('click', () => answerMeasurementMistake(button, choice));
+      quizOptions.appendChild(button);
+    }
+    quizOptions.hidden = false;
+    quizFeedback.textContent = mistakePuzzleAnswered ? mistake.explanation : '';
+    quizFeedback.classList.toggle('is-correct', mistakePuzzleAnswered);
+    quizFeedback.hidden = !mistakePuzzleAnswered;
+    lessonDoneText.textContent = mistakePuzzleStep < measurementMistakes.length - 1 ? 'Check the next mistake' : 'Finish error check';
+    lessonDone.hidden = !mistakePuzzleAnswered;
+    nextPhaseButton.hidden = true;
+    lessonCard.hidden = false;
+  }
+
+  function beginMeasurementMistakes() {
+    if (!phaseFifteenComplete || phaseSixteenComplete) return;
+    if (currentPhase !== 16) {
+      mistakePuzzleStep = 0;
+      mistakePuzzleAnswered = false;
+    }
+    currentPhase = 16;
+    currentLevel = 3;
+    activeMeasurement = towerReadings;
+    levelLabel.textContent = 'LEVEL 03';
+    levelSubtitle.textContent = 'PHYSICS CHALLENGE';
+    phaseLabel.textContent = 'PHASE 16 / 25';
+    siteLabel.textContent = 'FIELD SITE 05';
+    sceneLocation.textContent = 'CLOUDLINE LOOKOUT';
+    objectiveText.textContent = 'Correct the measurement mistakes';
+    lessonEyebrow.textContent = 'LEVEL 03 · PHASE 16';
+    lessonDetail.textContent = 'Review the field notes and choose the correction that makes each measurement reliable.';
+    lessonFormula.hidden = false;
+    formulaNote.hidden = false;
+    principleDemo.hidden = false;
+    measurementForm.hidden = true;
+    measurementFeedback.hidden = true;
+    measurementHint.hidden = true;
+    showMeasurementMistake();
+  }
+
+  function answerMeasurementMistake(selectedButton, choice) {
+    if (mistakePuzzleAnswered) return;
+    const mistake = measurementMistakes[mistakePuzzleStep];
+    if (choice !== mistake.answer) {
+      quizFeedback.textContent = 'That correction would leave the measurement error in place. Review the field notes and try again.';
+      quizFeedback.hidden = false;
+      quizFeedback.classList.remove('is-correct');
+      return;
+    }
+
+    mistakePuzzleAnswered = true;
+    quizOptions.querySelectorAll('button').forEach((button) => {
+      button.disabled = true;
+    });
+    selectedButton.classList.add('is-correct');
+    quizFeedback.textContent = mistake.explanation;
+    quizFeedback.hidden = false;
+    quizFeedback.classList.add('is-correct');
+    lessonDone.hidden = false;
+  }
+
   function beginObservationPointChallenge() {
     if (!phaseEightComplete || phaseNineComplete) return;
     currentPhase = 9;
@@ -1750,6 +1872,11 @@
       nextPhaseButton.textContent = 'Continue angle puzzles →';
       nextPhaseButton.hidden = false;
     }
+    if (currentPhase === 16 && !phaseSixteenComplete) {
+      objectiveText.textContent = 'Correct the measurement mistakes';
+      nextPhaseButton.textContent = 'Continue error check →';
+      nextPhaseButton.hidden = false;
+    }
   }
 
   function checkTreeMeasurement(event) {
@@ -1955,7 +2082,26 @@
       nextPhaseButton.hidden = true;
       objectiveText.textContent = 'Angle puzzles solved · 32° and 28°';
       progressText.textContent = 'PHASE 15 COMPLETE';
+      nextPhaseButton.textContent = 'Correct measurement mistakes →';
+      nextPhaseButton.hidden = false;
       showToast('Both angles solved using inverse tangent and the height above eye level.');
+      return;
+    }
+
+    if (currentPhase === 16 && mistakePuzzleAnswered && !phaseSixteenComplete) {
+      if (mistakePuzzleStep < measurementMistakes.length - 1) {
+        mistakePuzzleStep += 1;
+        mistakePuzzleAnswered = false;
+        showMeasurementMistake();
+        return;
+      }
+
+      phaseSixteenComplete = true;
+      closeLesson();
+      nextPhaseButton.hidden = true;
+      objectiveText.textContent = 'Measurement mistakes corrected';
+      progressText.textContent = 'PHASE 16 COMPLETE';
+      showToast('Field errors corrected: use the horizontal distance, add eye height, and measure from the horizontal.');
       return;
     }
 
@@ -2105,7 +2251,15 @@
       return;
     }
     if (currentPhase === 15) {
-      beginAnglePuzzle();
+      if (phaseFifteenComplete) {
+        beginMeasurementMistakes();
+      } else {
+        beginAnglePuzzle();
+      }
+      return;
+    }
+    if (currentPhase === 16) {
+      beginMeasurementMistakes();
       return;
     }
     if (currentPhase === 4) {
