@@ -67,6 +67,7 @@
   const buildingReadings = { distance: 15, angle: 20, eyeHeight: 1.6 };
   const puzzleReadings = { distance: 18, angle: 24, eyeHeight: 1.5 };
   const tallTreeReadings = { distance: 26, angle: 32, eyeHeight: 1.7 };
+  const towerReadings = { distance: 35, angle: 28, eyeHeight: 1.7 };
   const tools = [
     {
       id: 'clinometer',
@@ -114,6 +115,7 @@
   let phaseElevenComplete = false;
   let phaseTwelveComplete = false;
   let phaseThirteenComplete = false;
+  let phaseFourteenComplete = false;
   let measurementCorrect = false;
   let challengeCorrect = false;
   let streetlightCorrect = false;
@@ -122,6 +124,7 @@
   let puzzleFormulaChosen = false;
   let puzzleCalculationCorrect = false;
   let tallTreeCorrect = false;
+  let towerCorrect = false;
   let activeMeasurement = smallTreeReadings;
   let frameTime = 0;
   let toastTimer;
@@ -229,6 +232,52 @@
     context.moveTo(847, 260);
     context.quadraticCurveTo(902, 205, 925, 183);
     context.stroke();
+    context.restore();
+  }
+
+  function drawLookoutTower() {
+    context.save();
+    context.lineCap = 'round';
+    context.strokeStyle = '#584633';
+    context.lineWidth = 8;
+    context.beginPath();
+    context.moveTo(806, 470);
+    context.lineTo(823, 270);
+    context.moveTo(870, 470);
+    context.lineTo(853, 270);
+    context.moveTo(818, 470);
+    context.lineTo(829, 270);
+    context.moveTo(858, 470);
+    context.lineTo(847, 270);
+    context.stroke();
+
+    context.strokeStyle = '#8b6a45';
+    context.lineWidth = 4;
+    for (const y of [310, 350, 390, 430]) {
+      const progress = (470 - y) / 200;
+      const left = 806 + 17 * progress;
+      const right = 870 - 17 * progress;
+      context.beginPath();
+      context.moveTo(left, y);
+      context.lineTo(right, y);
+      context.moveTo(left, y + 40);
+      context.lineTo(right, y);
+      context.moveTo(right, y + 40);
+      context.lineTo(left, y);
+      context.stroke();
+    }
+
+    context.fillStyle = '#6e5236';
+    context.fillRect(800, 267, 77, 9);
+    context.fillStyle = '#b09263';
+    context.fillRect(821, 246, 34, 21);
+    context.fillStyle = '#443d31';
+    context.fillRect(818, 241, 40, 6);
+    context.fillStyle = 'rgba(227, 213, 164, .85)';
+    context.fillRect(828, 251, 8, 8);
+    context.fillRect(841, 251, 8, 8);
+    context.fillStyle = '#60462f';
+    context.fillRect(836, 254, 5, 13);
     context.restore();
   }
 
@@ -779,7 +828,11 @@
       context.fill();
     }
 
-    drawTree();
+    if (currentLevel === 3 && currentPhase === 14) {
+      drawLookoutTower();
+    } else {
+      drawTree();
+    }
     drawClinometer();
     drawInstrument();
     drawTapeMeasure();
@@ -1200,6 +1253,51 @@
     lessonCard.hidden = false;
   }
 
+  function beginTowerChallenge() {
+    if (!phaseThirteenComplete || phaseFourteenComplete) return;
+    if (currentPhase !== 14) heightAnswer.value = '';
+    currentPhase = 14;
+    currentLevel = 3;
+    activeMeasurement = towerReadings;
+    levelLabel.textContent = 'LEVEL 03';
+    levelSubtitle.textContent = 'PHYSICS CHALLENGE';
+    phaseLabel.textContent = 'PHASE 14 / 25';
+    siteLabel.textContent = 'FIELD SITE 05';
+    sceneLocation.textContent = 'CLOUDLINE LOOKOUT';
+    canvas.setAttribute('aria-label', 'Forest ridge scene with a lookout tower, hypsometer, and horizontal survey baseline');
+    objectiveText.textContent = 'Measure the tower';
+    progressText.textContent = 'LOOKOUT TOWER SURVEY';
+    lessonEyebrow.textContent = 'LEVEL 03 · PHASE 14';
+    lessonTitle.textContent = 'Measure a tower';
+    lessonDescription.textContent = 'From the level observation point, the lookout tower is 35.0 m away. Its top is at an elevation angle of 28°, and your eye height is 1.7 m.';
+    lessonSubhead.textContent = 'TOWER FIELD READINGS';
+    lessonDetail.textContent = 'Use the tangent ratio to find the tower’s rise above your eye, then add your eye height for its total height.';
+    measurementQuestionLabel.firstChild.textContent = 'Calculate the tower’s total height ';
+    formulaNote.textContent = 'Use H = d · tan(θ) + h_eye, then enter your estimate in metres.';
+    lessonFormula.hidden = false;
+    formulaNote.hidden = false;
+    principleDemo.hidden = false;
+    measurementForm.hidden = false;
+    measurementFeedback.hidden = true;
+    measurementHint.hidden = true;
+    measurementHintButton.textContent = 'Show a hint';
+    measurementSubmit.hidden = towerCorrect;
+    distanceSlider.max = String(activeMeasurement.distance);
+    distanceSlider.value = String(activeMeasurement.distance);
+    distanceSlider.disabled = true;
+    angleSlider.value = String(activeMeasurement.angle);
+    angleSlider.disabled = true;
+    updatePrincipleDemo();
+    heightResult.hidden = !towerCorrect;
+    quizOptions.hidden = true;
+    quizFeedback.hidden = true;
+    lessonDone.hidden = !towerCorrect;
+    lessonDoneText.textContent = 'Finish tower measurement';
+    nextPhaseButton.hidden = true;
+    player.x = 455;
+    lessonCard.hidden = false;
+  }
+
   function beginObservationPointChallenge() {
     if (!phaseEightComplete || phaseNineComplete) return;
     currentPhase = 9;
@@ -1538,6 +1636,11 @@
       nextPhaseButton.textContent = 'Continue tall tree survey →';
       nextPhaseButton.hidden = false;
     }
+    if (currentPhase === 14 && !phaseFourteenComplete) {
+      objectiveText.textContent = 'Measure the tower';
+      nextPhaseButton.textContent = 'Continue tower measurement →';
+      nextPhaseButton.hidden = false;
+    }
   }
 
   function checkTreeMeasurement(event) {
@@ -1566,10 +1669,11 @@
     calculationCorrect = currentPhase === 11;
     puzzleCalculationCorrect = currentPhase === 12;
     tallTreeCorrect = currentPhase === 13;
+    towerCorrect = currentPhase === 14;
     heightResult.hidden = false;
-    const targetName = currentPhase === 7 ? 'streetlight' : currentPhase === 8 || currentPhase === 11 || currentPhase === 12 ? 'small building' : currentPhase === 13 ? 'tall tree' : 'small tree';
+    const targetName = currentPhase === 7 ? 'streetlight' : currentPhase === 8 || currentPhase === 11 || currentPhase === 12 ? 'small building' : currentPhase === 13 ? 'tall tree' : currentPhase === 14 ? 'tower' : 'small tree';
     const verticalRise = activeMeasurement.distance * Math.tan(activeMeasurement.angle * Math.PI / 180);
-    measurementFeedback.textContent = currentPhase === 11 || currentPhase === 12 || currentPhase === 13
+    measurementFeedback.textContent = currentPhase === 11 || currentPhase === 12 || currentPhase === 13 || currentPhase === 14
       ? `Correct. Rise = ${activeMeasurement.distance} × tan(${activeMeasurement.angle}°) ≈ ${verticalRise.toFixed(2)} m; add ${activeMeasurement.eyeHeight.toFixed(1)} m to get H ≈ ${expectedHeight.toFixed(2)} m, or ${expectedHeight.toFixed(1)} m.`
       : `Correct — the ${targetName} is about ${expectedHeight.toFixed(1)} m tall.`;
     measurementFeedback.hidden = false;
@@ -1710,10 +1814,21 @@
     if (currentPhase === 13 && tallTreeCorrect && !phaseThirteenComplete) {
       phaseThirteenComplete = true;
       closeLesson();
-      nextPhaseButton.hidden = true;
       objectiveText.textContent = `Tall tree measured · ${heightValue.textContent}`;
       progressText.textContent = 'PHASE 13 COMPLETE';
+      nextPhaseButton.textContent = 'Measure a tower →';
+      nextPhaseButton.hidden = false;
       showToast('Tall tree measured. Your Level 3 physics challenge is complete.');
+      return;
+    }
+
+    if (currentPhase === 14 && towerCorrect && !phaseFourteenComplete) {
+      phaseFourteenComplete = true;
+      closeLesson();
+      nextPhaseButton.hidden = true;
+      objectiveText.textContent = `Tower measured · ${heightValue.textContent}`;
+      progressText.textContent = 'PHASE 14 COMPLETE';
+      showToast('Tower measured. The height estimate combines distance, angle, and eye height.');
       return;
     }
 
@@ -1847,7 +1962,15 @@
       return;
     }
     if (currentPhase === 13) {
-      beginTallTreeChallenge();
+      if (phaseThirteenComplete) {
+        beginTowerChallenge();
+      } else {
+        beginTallTreeChallenge();
+      }
+      return;
+    }
+    if (currentPhase === 14) {
+      beginTowerChallenge();
       return;
     }
     if (currentPhase === 4) {
