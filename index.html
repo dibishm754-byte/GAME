@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102a2b">
+  <meta name="description" content="Explore how a filament hypsometer helps measure the height of a tree.">
+  <title>Filament Hypsometer — The Canopy Path</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="game-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="The Canopy Path home">
+        <span class="brand-mark" aria-hidden="true">⌁</span>
+        <span>FIELD NOTES <strong> / THE CANOPY PATH</strong></span>
+      </a>
+      <div class="topbar-right">
+        <span class="chapter-label"><span class="status-dot"></span> LEVEL 01 <span class="chapter-divider">/</span> BASIC LEARNING</span>
+        <button class="sound-button" id="help-button" type="button" aria-label="Show controls">?</button>
+      </div>
+    </header>
+
+    <section class="game-stage" aria-label="Filament Hypsometer game">
+      <canvas id="game-canvas" aria-label="A forest clearing with a tree and a field instrument"></canvas>
+
+      <section class="intro-card" id="intro-card" aria-labelledby="intro-title">
+        <p class="eyebrow"><span class="eyebrow-line"></span> A FIELD STUDY IN HEIGHT</p>
+        <h1 id="intro-title">The Canopy<br><em>Path</em></h1>
+        <p class="intro-copy">A tree towers over the trail. Can you find its height without climbing it?</p>
+        <button class="primary-button" id="start-button" type="button">
+          <span>Begin field study</span><span class="button-arrow" aria-hidden="true">→</span>
+        </button>
+        <p class="micro-copy">LEVEL 01 · PHASE 01 <span>—</span> MEET YOUR INSTRUMENT</p>
+      </section>
+
+      <div class="scene-caption" aria-hidden="true">
+        <span>FIELD SITE 01</span><span class="caption-rule"></span><span>THE OLD GROWTH TRAIL</span>
+      </div>
+
+      <div class="objective" id="objective" hidden>
+        <span class="objective-icon" aria-hidden="true">✳</span>
+        <span><small>FIELD OBJECTIVE</small><strong id="objective-text">Find the instrument</strong></span>
+      </div>
+
+      <section class="lesson-card" id="lesson-card" aria-live="polite" hidden>
+        <div class="lesson-heading">
+          <span class="lesson-icon" aria-hidden="true">⌁</span>
+          <span class="eyebrow">YOUR FIELD INSTRUMENT</span>
+          <button class="lesson-close" id="lesson-close" type="button" aria-label="Close lesson">×</button>
+        </div>
+        <h2>A filament hypsometer</h2>
+        <p>A hypsometer helps estimate the height of a tall object from the ground. Its sighting filament points toward the top, turning a hard-to-reach height into a measurement problem.</p>
+        <div class="lesson-rule"></div>
+        <p class="lesson-subhead">THE IDEA</p>
+        <p class="lesson-detail">Measure the horizontal distance, sight the top to find its angle, then use trigonometry. No climbing required.</p>
+        <div class="formula" aria-label="Height equals distance times tangent of angle plus eye height">
+          <span>H</span><span class="formula-equals">=</span><span>d · tan(θ)</span><span class="formula-plus">+</span><span>h<sub>eye</sub></span>
+        </div>
+        <p class="formula-note">Total height = horizontal distance × tan(angle) + instrument height</p>
+        <button class="primary-button lesson-button" id="lesson-done" type="button">
+          <span>Got it — explore</span><span class="button-arrow" aria-hidden="true">→</span>
+        </button>
+      </section>
+
+      <div class="interaction-hint" id="interaction-hint" hidden>
+        <kbd>E</kbd><span>Inspect the instrument</span>
+      </div>
+
+      <div class="mobile-controls" id="mobile-controls" hidden aria-label="Movement controls">
+        <button type="button" data-move="-1" aria-label="Move left">←</button>
+        <button type="button" data-move="1" aria-label="Move right">→</button>
+        <button type="button" id="mobile-interact" aria-label="Inspect instrument">E</button>
+      </div>
+    </section>
+
+    <footer class="bottom-bar">
+      <div class="progress-label"><span class="progress-dot"></span><span id="progress-text">READY TO EXPLORE</span></div>
+      <div class="controls-legend" id="controls-legend"><kbd>←</kbd><kbd>→</kbd><span>MOVE</span><kbd>E</kbd><span>INTERACT</span></div>
+      <div class="footer-note"><span class="footer-star">✳</span> OBSERVE <span>·</span> MEASURE <span>·</span> DISCOVER</div>
+    </footer>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </main>
+  <script src="game.js"></script>
+</body>
+</html>
