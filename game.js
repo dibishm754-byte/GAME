@@ -68,6 +68,10 @@
   const puzzleReadings = { distance: 18, angle: 24, eyeHeight: 1.5 };
   const tallTreeReadings = { distance: 26, angle: 32, eyeHeight: 1.7 };
   const towerReadings = { distance: 35, angle: 28, eyeHeight: 1.7 };
+  const anglePuzzleScenarios = [
+    { target: 'tall tree', readings: tallTreeReadings, height: 17.9, answer: '32°', choices: ['28°', '32°', '40°'] },
+    { target: 'lookout tower', readings: towerReadings, height: 20.3, answer: '28°', choices: ['24°', '28°', '32°'] }
+  ];
   const tools = [
     {
       id: 'clinometer',
@@ -116,6 +120,7 @@
   let phaseTwelveComplete = false;
   let phaseThirteenComplete = false;
   let phaseFourteenComplete = false;
+  let phaseFifteenComplete = false;
   let measurementCorrect = false;
   let challengeCorrect = false;
   let streetlightCorrect = false;
@@ -125,6 +130,8 @@
   let puzzleCalculationCorrect = false;
   let tallTreeCorrect = false;
   let towerCorrect = false;
+  let anglePuzzleStep = 0;
+  let anglePuzzleAnswered = false;
   let activeMeasurement = smallTreeReadings;
   let frameTime = 0;
   let toastTimer;
@@ -182,7 +189,8 @@
     const ground = 470;
     context.save();
     if (currentPhase >= 4) {
-      const treeScale = currentPhase === 13 ? .6 : currentPhase === 6 ? .62 : .5;
+      const tallTreeTarget = currentPhase === 13 || (currentPhase === 15 && anglePuzzleStep === 0);
+      const treeScale = tallTreeTarget ? .6 : currentPhase === 6 ? .62 : .5;
       context.translate(838, ground);
       context.scale(treeScale, treeScale);
       context.translate(-838, -ground);
@@ -828,7 +836,7 @@
       context.fill();
     }
 
-    if (currentLevel === 3 && currentPhase === 14) {
+    if (currentLevel === 3 && (currentPhase === 14 || (currentPhase === 15 && anglePuzzleStep === 1))) {
       drawLookoutTower();
     } else {
       drawTree();
@@ -1298,6 +1306,102 @@
     lessonCard.hidden = false;
   }
 
+  function showAnglePuzzleStep() {
+    const scenario = anglePuzzleScenarios[anglePuzzleStep];
+    activeMeasurement = scenario.readings;
+    progressText.textContent = `ANGLE PUZZLES ${anglePuzzleStep + 1}/${anglePuzzleScenarios.length}`;
+    lessonTitle.textContent = `Find the angle: ${scenario.target}`;
+    lessonDescription.textContent = `The ${scenario.target} is ${activeMeasurement.distance}.0 m from the survey point. Its total height is ${scenario.height} m, and your eye height is ${activeMeasurement.eyeHeight.toFixed(1)} m. Which angle of elevation matches the sightline?`;
+    lessonSubhead.textContent = `ANGLE PUZZLE ${anglePuzzleStep + 1} OF ${anglePuzzleScenarios.length}`;
+    lessonDetail.textContent = 'Subtract eye height from total height to get the vertical rise, then use inverse tangent to find the angle from the horizontal.';
+    formulaNote.textContent = 'θ = tan⁻¹((H − h_eye) ÷ d)';
+    canvas.setAttribute('aria-label', anglePuzzleStep === 0
+      ? 'Forest scene showing the measured tall tree and its sightline'
+      : 'Forest ridge scene showing the measured lookout tower and its sightline');
+    distanceSlider.max = String(activeMeasurement.distance);
+    distanceSlider.value = String(activeMeasurement.distance);
+    distanceSlider.disabled = true;
+    angleSlider.value = String(activeMeasurement.angle);
+    angleSlider.disabled = true;
+    updatePrincipleDemo();
+    heightResult.hidden = true;
+    quizOptions.replaceChildren();
+    quizOptions.setAttribute('aria-label', `Choose the elevation angle for the ${scenario.target}`);
+    for (const choice of scenario.choices) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = choice;
+      button.disabled = anglePuzzleAnswered;
+      if (anglePuzzleAnswered && choice === scenario.answer) button.classList.add('is-correct');
+      button.addEventListener('click', () => answerAnglePuzzle(button, choice));
+      quizOptions.appendChild(button);
+    }
+    quizOptions.hidden = false;
+    quizFeedback.classList.toggle('is-correct', anglePuzzleAnswered);
+    quizFeedback.hidden = !anglePuzzleAnswered;
+    if (anglePuzzleAnswered) {
+      const calculatedAngle = Math.atan((scenario.height - activeMeasurement.eyeHeight) / activeMeasurement.distance) * 180 / Math.PI;
+      quizFeedback.textContent = `Correct. θ = tan⁻¹((${scenario.height} − ${activeMeasurement.eyeHeight.toFixed(1)}) ÷ ${activeMeasurement.distance}) ≈ ${calculatedAngle.toFixed(1)}°, so the closest reading is ${scenario.answer}.`;
+    } else {
+      quizFeedback.textContent = '';
+    }
+    lessonDoneText.textContent = anglePuzzleStep < anglePuzzleScenarios.length - 1 ? 'Next angle puzzle' : 'Finish angle puzzles';
+    lessonDone.hidden = !anglePuzzleAnswered;
+    nextPhaseButton.hidden = true;
+    lessonCard.hidden = false;
+  }
+
+  function beginAnglePuzzle() {
+    if (!phaseFourteenComplete || phaseFifteenComplete) return;
+    if (currentPhase !== 15) {
+      anglePuzzleStep = 0;
+      anglePuzzleAnswered = false;
+    }
+    currentPhase = 15;
+    currentLevel = 3;
+    levelLabel.textContent = 'LEVEL 03';
+    levelSubtitle.textContent = 'PHYSICS CHALLENGE';
+    phaseLabel.textContent = 'PHASE 15 / 25';
+    siteLabel.textContent = 'FIELD SITE 05';
+    sceneLocation.textContent = 'CLOUDLINE LOOKOUT';
+    objectiveText.textContent = 'Solve the angle-based puzzles';
+    progressText.textContent = `ANGLE PUZZLES ${anglePuzzleStep + 1}/${anglePuzzleScenarios.length}`;
+    lessonEyebrow.textContent = 'LEVEL 03 · PHASE 15';
+    lessonSubhead.textContent = 'SOLVE FOR THE MISSING ANGLE';
+    lessonDetail.textContent = 'Use the inverse tangent relationship: θ = tan⁻¹((H − h_eye) ÷ d). The height above your eye is the vertical side of the triangle.';
+    lessonFormula.hidden = true;
+    formulaNote.hidden = false;
+    principleDemo.hidden = false;
+    measurementForm.hidden = true;
+    measurementFeedback.hidden = true;
+    measurementHint.hidden = true;
+    lessonDone.hidden = true;
+    nextPhaseButton.hidden = true;
+    showAnglePuzzleStep();
+  }
+
+  function answerAnglePuzzle(selectedButton, choice) {
+    if (anglePuzzleAnswered) return;
+    const scenario = anglePuzzleScenarios[anglePuzzleStep];
+    if (choice !== scenario.answer) {
+      quizFeedback.textContent = 'Not quite. First subtract eye height from total height, then use inverse tangent. Try another angle.';
+      quizFeedback.hidden = false;
+      quizFeedback.classList.remove('is-correct');
+      return;
+    }
+
+    anglePuzzleAnswered = true;
+    quizOptions.querySelectorAll('button').forEach((button) => {
+      button.disabled = true;
+    });
+    selectedButton.classList.add('is-correct');
+    const calculatedAngle = Math.atan((scenario.height - activeMeasurement.eyeHeight) / activeMeasurement.distance) * 180 / Math.PI;
+    quizFeedback.textContent = `Correct. θ = tan⁻¹((${scenario.height} − ${activeMeasurement.eyeHeight.toFixed(1)}) ÷ ${activeMeasurement.distance}) ≈ ${calculatedAngle.toFixed(1)}°, so the closest reading is ${scenario.answer}.`;
+    quizFeedback.hidden = false;
+    quizFeedback.classList.add('is-correct');
+    lessonDone.hidden = false;
+  }
+
   function beginObservationPointChallenge() {
     if (!phaseEightComplete || phaseNineComplete) return;
     currentPhase = 9;
@@ -1641,6 +1745,11 @@
       nextPhaseButton.textContent = 'Continue tower measurement →';
       nextPhaseButton.hidden = false;
     }
+    if (currentPhase === 15 && !phaseFifteenComplete) {
+      objectiveText.textContent = 'Solve the angle-based puzzles';
+      nextPhaseButton.textContent = 'Continue angle puzzles →';
+      nextPhaseButton.hidden = false;
+    }
   }
 
   function checkTreeMeasurement(event) {
@@ -1825,10 +1934,28 @@
     if (currentPhase === 14 && towerCorrect && !phaseFourteenComplete) {
       phaseFourteenComplete = true;
       closeLesson();
-      nextPhaseButton.hidden = true;
       objectiveText.textContent = `Tower measured · ${heightValue.textContent}`;
       progressText.textContent = 'PHASE 14 COMPLETE';
+      nextPhaseButton.textContent = 'Solve angle-based puzzles →';
+      nextPhaseButton.hidden = false;
       showToast('Tower measured. The height estimate combines distance, angle, and eye height.');
+      return;
+    }
+
+    if (currentPhase === 15 && anglePuzzleAnswered && !phaseFifteenComplete) {
+      if (anglePuzzleStep < anglePuzzleScenarios.length - 1) {
+        anglePuzzleStep += 1;
+        anglePuzzleAnswered = false;
+        showAnglePuzzleStep();
+        return;
+      }
+
+      phaseFifteenComplete = true;
+      closeLesson();
+      nextPhaseButton.hidden = true;
+      objectiveText.textContent = 'Angle puzzles solved · 32° and 28°';
+      progressText.textContent = 'PHASE 15 COMPLETE';
+      showToast('Both angles solved using inverse tangent and the height above eye level.');
       return;
     }
 
@@ -1970,7 +2097,15 @@
       return;
     }
     if (currentPhase === 14) {
-      beginTowerChallenge();
+      if (phaseFourteenComplete) {
+        beginAnglePuzzle();
+      } else {
+        beginTowerChallenge();
+      }
+      return;
+    }
+    if (currentPhase === 15) {
+      beginAnglePuzzle();
       return;
     }
     if (currentPhase === 4) {
