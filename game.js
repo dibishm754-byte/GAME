@@ -93,6 +93,7 @@
   let phaseTwoComplete = false;
   let phaseThreeComplete = false;
   let phaseFourComplete = false;
+  let phaseFiveComplete = false;
   let measurementCorrect = false;
   let frameTime = 0;
   let toastTimer;
@@ -605,6 +606,54 @@
     lessonCard.hidden = false;
   }
 
+  function beginElevationLesson() {
+    if (!phaseFourComplete || phaseFiveComplete) return;
+    currentPhase = 5;
+    phaseLabel.textContent = 'PHASE 05 / 25';
+    objectiveText.textContent = 'Understand the angle of elevation';
+    progressText.textContent = 'ANGLE OF ELEVATION';
+    lessonEyebrow.textContent = 'LEVEL 01 · PHASE 05';
+    lessonTitle.textContent = 'Where is the angle?';
+    lessonDescription.textContent = 'When you look up from level ground to sight the top of a tree, the angle between your horizontal eye-level and upward line of sight is the angle of elevation.';
+    lessonSubhead.textContent = 'WATCH THE SIGHTLINE';
+    lessonDetail.textContent = 'Change the angle. The small arc at the observer marks θ, measured upward from the horizontal — not from the tree trunk.';
+    lessonFormula.hidden = true;
+    formulaNote.hidden = true;
+    principleDemo.hidden = false;
+    measurementForm.hidden = true;
+    heightResult.hidden = true;
+    distanceSlider.value = '12';
+    distanceSlider.disabled = true;
+    angleSlider.value = '10';
+    angleSlider.disabled = false;
+    updatePrincipleDemo();
+    quizOptions.replaceChildren();
+    quizOptions.setAttribute('aria-label', 'Choose the definition of angle of elevation');
+    quizOptions.hidden = false;
+    quizFeedback.textContent = '';
+    quizFeedback.classList.remove('is-correct');
+    quizFeedback.hidden = true;
+    lessonDone.hidden = true;
+    lessonDoneText.textContent = 'Finish angle lesson';
+    answerRevealed = false;
+    nextPhaseButton.hidden = true;
+
+    const answers = [
+      'The angle from the horizontal eye-level line up to the line of sight',
+      'The angle between the tree trunk and the ground',
+      'The horizontal distance from the observer to the tree'
+    ];
+    for (const answer of answers) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = answer;
+      button.addEventListener('click', () => answerElevationQuestion(button, answer));
+      quizOptions.appendChild(button);
+    }
+
+    lessonCard.hidden = false;
+  }
+
   function openLesson() {
     const tool = getNearbyTool();
     if (!tool || !lessonCard.hidden) return;
@@ -634,6 +683,7 @@
     quizFeedback.hidden = true;
     quizFeedback.classList.remove('is-correct');
     quizFeedback.textContent = '';
+    quizOptions.setAttribute('aria-label', 'Choose the instrument name');
     quizOptions.replaceChildren();
     quizOptions.hidden = false;
     lessonDone.hidden = true;
@@ -672,6 +722,26 @@
     lessonDoneText.textContent = identifiedTools.size === tools.length ? 'Finish tool check' : 'Find the next instrument';
   }
 
+  function answerElevationQuestion(selectedButton, choice) {
+    if (answerRevealed) return;
+    if (choice !== 'The angle from the horizontal eye-level line up to the line of sight') {
+      quizFeedback.textContent = 'Not quite. Look at the small arc where the horizontal guide meets the upward sightline.';
+      quizFeedback.hidden = false;
+      quizFeedback.classList.remove('is-correct');
+      return;
+    }
+
+    answerRevealed = true;
+    quizOptions.querySelectorAll('button').forEach((button) => {
+      button.disabled = true;
+    });
+    selectedButton.classList.add('is-correct');
+    quizFeedback.textContent = 'Correct. The angle of elevation is measured upward from the observer’s horizontal line to the line of sight.';
+    quizFeedback.hidden = false;
+    quizFeedback.classList.add('is-correct');
+    lessonDone.hidden = false;
+  }
+
   function closeLesson() {
     lessonCard.hidden = true;
     if (currentPhase === 3 && !phaseThreeComplete) {
@@ -682,6 +752,11 @@
     if (currentPhase === 4 && !phaseFourComplete) {
       objectiveText.textContent = 'Small tree measurement';
       nextPhaseButton.textContent = 'Continue tree measurement →';
+      nextPhaseButton.hidden = false;
+    }
+    if (currentPhase === 5 && !phaseFiveComplete) {
+      objectiveText.textContent = 'Angle of elevation lesson';
+      nextPhaseButton.textContent = 'Continue angle lesson →';
       nextPhaseButton.hidden = false;
     }
   }
@@ -747,10 +822,21 @@
     if (currentPhase === 4 && measurementCorrect && !phaseFourComplete) {
       phaseFourComplete = true;
       closeLesson();
-      nextPhaseButton.hidden = true;
       objectiveText.textContent = `Small tree measured · ${heightValue.textContent}`;
       progressText.textContent = 'PHASE 04 COMPLETE';
+      nextPhaseButton.textContent = 'Understand the angle of elevation →';
+      nextPhaseButton.hidden = false;
       showToast('Small tree measured. Your height calculation is complete.');
+      return;
+    }
+
+    if (currentPhase === 5 && answerRevealed && !phaseFiveComplete) {
+      phaseFiveComplete = true;
+      closeLesson();
+      nextPhaseButton.hidden = true;
+      objectiveText.textContent = 'Angle of elevation understood';
+      progressText.textContent = 'PHASE 05 COMPLETE';
+      showToast('The angle of elevation is measured from the horizontal.');
       return;
     }
 
@@ -815,7 +901,15 @@
       beginTreeMeasurement();
       return;
     }
-    if (currentPhase >= 4) {
+    if (currentPhase === 4 && phaseFourComplete) {
+      beginElevationLesson();
+      return;
+    }
+    if (currentPhase === 5) {
+      beginElevationLesson();
+      return;
+    }
+    if (currentPhase === 4) {
       beginTreeMeasurement();
       return;
     }
