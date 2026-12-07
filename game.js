@@ -136,6 +136,7 @@
     `${Math.round(advancedSurveyAngle) + 2}°`
   ];
   const largeBuildingReadings = { distance: 48, angle: 42, eyeHeight: 1.7 };
+  const monumentReadings = { distance: 58, angle: 38, eyeHeight: 1.7 };
   const timedChallengeDuration = 90;
   const tools = [
     {
@@ -191,6 +192,7 @@
   let phaseEighteenComplete = false;
   let phaseNineteenComplete = false;
   let phaseTwentyComplete = false;
+  let phaseTwentyOneComplete = false;
   let measurementCorrect = false;
   let challengeCorrect = false;
   let streetlightCorrect = false;
@@ -217,6 +219,7 @@
   let advancedHeightCorrect = false;
   let advancedAngleCorrect = false;
   let largeBuildingCorrect = false;
+  let monumentCorrect = false;
   let activeMeasurement = smallTreeReadings;
   let frameTime = 0;
   let toastTimer;
@@ -440,6 +443,72 @@
     context.font = '8px monospace';
     context.textAlign = 'center';
     context.fillText('RIDGE OBSERVATORY', 831, 74);
+    context.restore();
+  }
+
+  function drawTallMonument() {
+    context.save();
+    context.fillStyle = 'rgba(27, 38, 31, .3)';
+    context.beginPath();
+    context.ellipse(838, 474, 87, 11, 0, 0, Math.PI * 2);
+    context.fill();
+
+    context.fillStyle = '#73644d';
+    context.fillRect(776, 444, 124, 26);
+    context.fillStyle = '#c9b58e';
+    context.fillRect(785, 430, 106, 14);
+    context.fillStyle = '#9b8867';
+    context.fillRect(796, 416, 84, 14);
+
+    context.fillStyle = '#c4ae83';
+    context.beginPath();
+    context.moveTo(837, 158);
+    context.lineTo(852, 180);
+    context.lineTo(866, 416);
+    context.lineTo(810, 416);
+    context.lineTo(824, 180);
+    context.closePath();
+    context.fill();
+
+    context.fillStyle = '#e0c99a';
+    context.beginPath();
+    context.moveTo(837, 158);
+    context.lineTo(824, 180);
+    context.lineTo(810, 416);
+    context.lineTo(837, 416);
+    context.closePath();
+    context.fill();
+
+    context.fillStyle = '#988260';
+    context.beginPath();
+    context.moveTo(837, 158);
+    context.lineTo(852, 180);
+    context.lineTo(866, 416);
+    context.lineTo(837, 416);
+    context.closePath();
+    context.fill();
+
+    context.fillStyle = '#6f6049';
+    context.fillRect(816, 184, 43, 7);
+    context.fillStyle = 'rgba(45, 54, 43, .76)';
+    roundedRect(822, 245, 31, 82, 4);
+    context.fill();
+    context.strokeStyle = '#d7c292';
+    context.lineWidth = 2;
+    context.strokeRect(822, 245, 31, 82);
+    context.fillStyle = '#ead6a9';
+    context.font = '12px serif';
+    context.textAlign = 'center';
+    context.fillText('M', 837, 278);
+    context.fillRect(831, 292, 12, 2);
+    context.fillRect(826, 298, 22, 2);
+
+    context.fillStyle = 'rgba(17, 39, 43, .9)';
+    roundedRect(782, 124, 112, 19, 3);
+    context.fill();
+    context.fillStyle = '#edf2e8';
+    context.font = '8px monospace';
+    context.fillText('MEMORIAL MONUMENT', 838, 137);
     context.restore();
   }
 
@@ -992,6 +1061,8 @@
 
     if (currentPhase === 20) {
       drawLargeBuilding();
+    } else if (currentPhase === 21) {
+      drawTallMonument();
     } else if (currentLevel >= 3 && (
       currentPhase === 14
       || currentPhase === 16
@@ -2070,6 +2141,52 @@
     lessonCard.hidden = false;
   }
 
+  function beginTallMonumentChallenge() {
+    if (!phaseTwentyComplete || phaseTwentyOneComplete) return;
+    if (currentPhase !== 21) heightAnswer.value = '';
+    currentPhase = 21;
+    currentLevel = 4;
+    activeMeasurement = monumentReadings;
+    levelLabel.textContent = 'LEVEL 04';
+    levelSubtitle.textContent = 'MASTER HYPSOMETER';
+    phaseLabel.textContent = 'PHASE 21 / 25';
+    siteLabel.textContent = 'FIELD SITE 08';
+    sceneLocation.textContent = 'MEMORIAL RIDGE';
+    canvas.setAttribute('aria-label', 'Tall stone monument with a measured horizontal baseline and hypsometer sightline');
+    objectiveText.textContent = 'Measure the tall monument';
+    progressText.textContent = 'MONUMENT SURVEY';
+    lessonEyebrow.textContent = 'LEVEL 04 · PHASE 21';
+    lessonTitle.textContent = 'Measure the tall monument';
+    lessonDescription.textContent = `The monument is ${activeMeasurement.distance}.0 m from the survey station. Its summit is sighted at ${activeMeasurement.angle}°, and your eye height is ${activeMeasurement.eyeHeight.toFixed(1)} m.`;
+    lessonSubhead.textContent = 'MASTER FIELD READINGS';
+    lessonDetail.textContent = 'Find the rise above the hypsometer, then add your eye height to get the monument’s full height.';
+    measurementQuestionLabel.firstChild.textContent = 'Calculate the monument’s total height ';
+    lessonFormula.hidden = false;
+    formulaNote.hidden = false;
+    formulaNote.textContent = 'H = d · tan(θ) + h_eye';
+    principleDemo.hidden = false;
+    measurementForm.hidden = false;
+    measurementFeedback.hidden = !monumentCorrect;
+    measurementHint.hidden = true;
+    measurementHintButton.textContent = 'Show a hint';
+    measurementSubmit.hidden = monumentCorrect;
+    distanceSlider.max = String(activeMeasurement.distance);
+    distanceSlider.value = String(activeMeasurement.distance);
+    distanceSlider.disabled = true;
+    angleSlider.value = String(activeMeasurement.angle);
+    angleSlider.disabled = true;
+    updatePrincipleDemo();
+    heightResult.hidden = !monumentCorrect;
+    quizOptions.hidden = true;
+    quizFeedback.hidden = true;
+    lessonDoneText.textContent = 'Finish monument survey';
+    lessonDone.hidden = !monumentCorrect;
+    nextPhaseButton.hidden = true;
+    timedChallengeTimer.hidden = true;
+    player.x = 455;
+    lessonCard.hidden = false;
+  }
+
   function beginObservationPointChallenge() {
     if (!phaseEightComplete || phaseNineComplete) return;
     currentPhase = 9;
@@ -2450,6 +2567,16 @@
       nextPhaseButton.textContent = 'Continue large building survey →';
       nextPhaseButton.hidden = false;
     }
+    if (currentPhase === 20 && phaseTwentyComplete) {
+      objectiveText.textContent = `Large building measured · ${heightValue.textContent}`;
+      nextPhaseButton.textContent = 'Measure a tall monument →';
+      nextPhaseButton.hidden = false;
+    }
+    if (currentPhase === 21 && !phaseTwentyOneComplete) {
+      objectiveText.textContent = 'Measure the tall monument';
+      nextPhaseButton.textContent = 'Continue monument survey →';
+      nextPhaseButton.hidden = false;
+    }
   }
 
   function checkTreeMeasurement(event) {
@@ -2484,10 +2611,11 @@
     if (multiObjectCorrect) multiObjectResults[multiObjectStep] = enteredHeight;
     advancedHeightCorrect = currentPhase === 19 && advancedChallengeStep === 0;
     largeBuildingCorrect = currentPhase === 20;
+    monumentCorrect = currentPhase === 21;
     heightResult.hidden = false;
-    const targetName = currentPhase === 7 ? 'streetlight' : currentPhase === 8 || currentPhase === 11 || currentPhase === 12 ? 'small building' : currentPhase === 13 ? 'tall tree' : currentPhase === 14 ? 'tower' : currentPhase === 17 ? timedChallengeScenarios[timedChallengeStep].target : currentPhase === 18 ? multiObjectScenarios[multiObjectStep].target : currentPhase === 19 ? 'observatory' : currentPhase === 20 ? 'large building' : 'small tree';
+    const targetName = currentPhase === 7 ? 'streetlight' : currentPhase === 8 || currentPhase === 11 || currentPhase === 12 ? 'small building' : currentPhase === 13 ? 'tall tree' : currentPhase === 14 ? 'tower' : currentPhase === 17 ? timedChallengeScenarios[timedChallengeStep].target : currentPhase === 18 ? multiObjectScenarios[multiObjectStep].target : currentPhase === 19 ? 'observatory' : currentPhase === 20 ? 'large building' : currentPhase === 21 ? 'monument' : 'small tree';
     const verticalRise = activeMeasurement.distance * Math.tan(activeMeasurement.angle * Math.PI / 180);
-    measurementFeedback.textContent = currentPhase === 11 || currentPhase === 12 || currentPhase === 13 || currentPhase === 14 || currentPhase === 18 || currentPhase === 19 || currentPhase === 20
+    measurementFeedback.textContent = currentPhase === 11 || currentPhase === 12 || currentPhase === 13 || currentPhase === 14 || currentPhase === 18 || currentPhase === 19 || currentPhase === 20 || currentPhase === 21
       ? `Correct. Rise = ${activeMeasurement.distance} × tan(${activeMeasurement.angle}°) ≈ ${verticalRise.toFixed(2)} m; add ${activeMeasurement.eyeHeight.toFixed(1)} m to get H ≈ ${expectedHeight.toFixed(2)} m, or ${expectedHeight.toFixed(1)} m.`
       : `Correct — the ${targetName} is about ${expectedHeight.toFixed(1)} m tall.`;
     measurementFeedback.hidden = false;
@@ -2762,10 +2890,21 @@
     if (currentPhase === 20 && largeBuildingCorrect && !phaseTwentyComplete) {
       phaseTwentyComplete = true;
       closeLesson();
-      nextPhaseButton.hidden = true;
       objectiveText.textContent = `Large building measured · ${heightValue.textContent}`;
       progressText.textContent = 'PHASE 20 COMPLETE';
+      nextPhaseButton.textContent = 'Measure a tall monument →';
+      nextPhaseButton.hidden = false;
       showToast(`Large building measured at about ${heightValue.textContent}.`);
+      return;
+    }
+
+    if (currentPhase === 21 && monumentCorrect && !phaseTwentyOneComplete) {
+      phaseTwentyOneComplete = true;
+      closeLesson();
+      nextPhaseButton.hidden = true;
+      objectiveText.textContent = `Tall monument measured · ${heightValue.textContent}`;
+      progressText.textContent = 'PHASE 21 COMPLETE';
+      showToast(`Tall monument measured at about ${heightValue.textContent}.`);
       return;
     }
 
@@ -2955,7 +3094,15 @@
       return;
     }
     if (currentPhase === 20) {
-      beginLargeBuildingChallenge();
+      if (phaseTwentyComplete) {
+        beginTallMonumentChallenge();
+      } else {
+        beginLargeBuildingChallenge();
+      }
+      return;
+    }
+    if (currentPhase === 21) {
+      beginTallMonumentChallenge();
       return;
     }
     if (currentPhase === 4) {
