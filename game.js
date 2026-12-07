@@ -168,6 +168,48 @@
     }
   ];
   const hiddenChallengeReadings = { distance: 0, angle: 0, eyeHeight: 0 };
+  const finalExamHeightReadings = { distance: 38, angle: 30, eyeHeight: 1.6 };
+  const finalExamAngleReadings = { distance: 58, angle: 34, eyeHeight: 1.7 };
+  const finalExamQuestions = [
+    {
+      type: 'choice',
+      title: 'Question 1 · Select the height formula',
+      prompt: 'Which equation calculates total height from horizontal distance, elevation angle, and eye height?',
+      choices: [
+        'H = d · tan(θ) + h_eye',
+        'H = d ÷ tan(θ) + h_eye',
+        'H = d · tan(θ) − h_eye'
+      ],
+      answer: 'H = d · tan(θ) + h_eye',
+      explanation: 'Correct. Tangent gives the rise above eye level; add eye height for the total.'
+    },
+    {
+      type: 'choice',
+      title: 'Question 2 · Identify the elevation angle',
+      prompt: 'From which reference line is the angle of elevation measured?',
+      choices: [
+        'From the horizontal eye-level line upward to the sightline',
+        'From the vertical side of the object to the sightline',
+        'Along the ground from the observer to the object'
+      ],
+      answer: 'From the horizontal eye-level line upward to the sightline',
+      explanation: 'Correct. The elevation angle starts at the horizontal eye-level line and rises to the target.'
+    },
+    {
+      type: 'height',
+      title: 'Question 3 · Calculate a tower height',
+      target: 'research tower',
+      prompt: `The research tower is ${finalExamHeightReadings.distance}.0 m away. Its top is at ${finalExamHeightReadings.angle}°, and your eye height is ${finalExamHeightReadings.eyeHeight.toFixed(1)} m. Calculate the total height.`
+    },
+    {
+      type: 'choice',
+      title: 'Question 4 · Find the missing angle',
+      prompt: 'A mast is 41.2 m tall. From 58.0 m away, with an eye height of 1.7 m, which whole-degree elevation angle is closest?',
+      choices: ['33°', '34°', '36°'],
+      answer: '34°',
+      explanation: 'Correct. θ = tan⁻¹((41.2 − 1.7) ÷ 58) ≈ 34.2°, so 34° is closest.'
+    }
+  ];
   const timedChallengeDuration = 90;
   const tools = [
     {
@@ -226,6 +268,7 @@
   let phaseTwentyOneComplete = false;
   let phaseTwentyTwoComplete = false;
   let phaseTwentyThreeComplete = false;
+  let phaseTwentyFourComplete = false;
   let measurementCorrect = false;
   let challengeCorrect = false;
   let streetlightCorrect = false;
@@ -260,6 +303,9 @@
   let hiddenChallengeStep = 0;
   let hiddenClueCorrect = false;
   let hiddenMeasurementCorrect = false;
+  let finalExamStep = 0;
+  let finalExamQuestionCorrect = false;
+  let finalExamScore = 0;
   let activeMeasurement = smallTreeReadings;
   let frameTime = 0;
   let toastTimer;
@@ -1108,6 +1154,21 @@
       context.fill();
     }
 
+    if (currentPhase === 24 && finalExamStep !== 2) {
+      context.save();
+      context.globalAlpha = .32;
+      if (finalExamStep === 3) {
+        drawLookoutTower();
+      } else {
+        drawHiddenChallengeMonument();
+      }
+      context.restore();
+      drawPlayer(time);
+      context.fillStyle = 'rgba(19, 46, 34, .18)';
+      context.fillRect(0, 0, sceneWidth, sceneHeight);
+      return;
+    }
+
     if (currentPhase === 23 && hiddenChallengeStep < hiddenMeasurementClues.length) {
       context.save();
       context.globalAlpha = .28;
@@ -1125,6 +1186,8 @@
       drawTallMonument();
     } else if (currentPhase === 23) {
       drawHiddenChallengeMonument();
+    } else if (currentPhase === 24 && finalExamStep === 2) {
+      drawLookoutTower();
     } else if (currentLevel >= 3 && (
       currentPhase === 14
       || currentPhase === 16
@@ -2472,6 +2535,111 @@
     lessonDone.hidden = false;
   }
 
+  function showFinalExamQuestion() {
+    const question = finalExamQuestions[finalExamStep];
+    const isHeightQuestion = question.type === 'height';
+    activeMeasurement = finalExamStep === 3 ? finalExamAngleReadings : finalExamHeightReadings;
+    objectiveText.textContent = 'Complete the final physics examination';
+    progressText.textContent = `FINAL EXAM ${finalExamStep + 1}/${finalExamQuestions.length} · SCORE ${finalExamScore}`;
+    lessonTitle.textContent = question.title;
+    lessonDescription.textContent = question.prompt;
+    lessonSubhead.textContent = `FINAL EXAM QUESTION ${finalExamStep + 1} OF ${finalExamQuestions.length}`;
+    lessonDetail.textContent = 'Answer each question correctly to complete the Master Hypsometer examination. You may retry incorrect answers.';
+    canvas.setAttribute('aria-label', isHeightQuestion
+      ? 'Final exam tower survey with a visible horizontal baseline and sightline'
+      : 'Final exam target scene with survey details concealed');
+    lessonFormula.hidden = !isHeightQuestion;
+    formulaNote.hidden = !isHeightQuestion;
+    formulaNote.textContent = 'H = d · tan(θ) + h_eye';
+    principleDemo.hidden = !isHeightQuestion;
+    measurementForm.hidden = !isHeightQuestion;
+    measurementHint.hidden = true;
+    measurementHintButton.textContent = 'Show a hint';
+    heightResult.hidden = !isHeightQuestion || !finalExamQuestionCorrect;
+    measurementFeedback.hidden = !isHeightQuestion || !finalExamQuestionCorrect;
+    measurementSubmit.hidden = !isHeightQuestion || finalExamQuestionCorrect;
+    if (isHeightQuestion) {
+      measurementQuestionLabel.firstChild.textContent = `Calculate the ${question.target}’s total height `;
+      distanceSlider.max = String(activeMeasurement.distance);
+      distanceSlider.value = String(activeMeasurement.distance);
+      distanceSlider.disabled = true;
+      angleSlider.value = String(activeMeasurement.angle);
+      angleSlider.disabled = true;
+      updatePrincipleDemo();
+    }
+
+    if (isHeightQuestion) {
+      quizOptions.hidden = true;
+      quizFeedback.hidden = true;
+    } else {
+      quizOptions.replaceChildren();
+      quizOptions.setAttribute('aria-label', `Choose the answer to ${question.title}`);
+      for (const choice of question.choices) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = choice;
+        button.disabled = finalExamQuestionCorrect;
+        if (finalExamQuestionCorrect && choice === question.answer) button.classList.add('is-correct');
+        button.addEventListener('click', () => answerFinalExamChoice(button, choice));
+        quizOptions.appendChild(button);
+      }
+      quizOptions.hidden = false;
+      quizFeedback.classList.toggle('is-correct', finalExamQuestionCorrect);
+      quizFeedback.hidden = !finalExamQuestionCorrect;
+      quizFeedback.textContent = finalExamQuestionCorrect ? question.explanation : '';
+    }
+
+    lessonDoneText.textContent = finalExamStep < finalExamQuestions.length - 1
+      ? 'Continue the examination'
+      : 'Submit final examination';
+    lessonDone.hidden = !finalExamQuestionCorrect;
+    nextPhaseButton.hidden = true;
+    timedChallengeTimer.hidden = true;
+    lessonCard.hidden = false;
+  }
+
+  function beginFinalPhysicsExam() {
+    if (!phaseTwentyThreeComplete || phaseTwentyFourComplete) return;
+    if (currentPhase !== 24) {
+      finalExamStep = 0;
+      finalExamQuestionCorrect = false;
+      finalExamScore = 0;
+      heightAnswer.value = '';
+    }
+    currentPhase = 24;
+    currentLevel = 4;
+    levelLabel.textContent = 'LEVEL 04';
+    levelSubtitle.textContent = 'MASTER HYPSOMETER';
+    phaseLabel.textContent = 'PHASE 24 / 25';
+    siteLabel.textContent = 'FIELD SITE 11';
+    sceneLocation.textContent = 'MASTER EXAM GROUNDS';
+    lessonEyebrow.textContent = 'LEVEL 04 · PHASE 24';
+    showFinalExamQuestion();
+  }
+
+  function answerFinalExamChoice(selectedButton, choice) {
+    if (finalExamQuestionCorrect) return;
+    const question = finalExamQuestions[finalExamStep];
+    if (choice !== question.answer) {
+      quizFeedback.textContent = 'Not quite. Review the question and try another answer.';
+      quizFeedback.hidden = false;
+      quizFeedback.classList.remove('is-correct');
+      return;
+    }
+
+    finalExamQuestionCorrect = true;
+    finalExamScore += 1;
+    progressText.textContent = `FINAL EXAM ${finalExamStep + 1}/${finalExamQuestions.length} · SCORE ${finalExamScore}`;
+    quizOptions.querySelectorAll('button').forEach((button) => {
+      button.disabled = true;
+    });
+    selectedButton.classList.add('is-correct');
+    quizFeedback.textContent = question.explanation;
+    quizFeedback.hidden = false;
+    quizFeedback.classList.add('is-correct');
+    lessonDone.hidden = false;
+  }
+
   function beginObservationPointChallenge() {
     if (!phaseEightComplete || phaseNineComplete) return;
     currentPhase = 9;
@@ -2882,6 +3050,21 @@
       nextPhaseButton.textContent = 'Continue hidden challenge →';
       nextPhaseButton.hidden = false;
     }
+    if (currentPhase === 23 && phaseTwentyThreeComplete) {
+      objectiveText.textContent = `Hidden measurement solved · ${heightValue.textContent}`;
+      nextPhaseButton.textContent = 'Begin final physics examination →';
+      nextPhaseButton.hidden = false;
+    }
+    if (currentPhase === 24 && !phaseTwentyFourComplete) {
+      objectiveText.textContent = 'Complete the final physics examination';
+      nextPhaseButton.textContent = 'Continue final physics exam →';
+      nextPhaseButton.hidden = false;
+    }
+    if (currentPhase === 24 && phaseTwentyFourComplete) {
+      objectiveText.textContent = `Final physics exam complete · ${finalExamScore}/${finalExamQuestions.length}`;
+      progressText.textContent = 'PHASE 24 COMPLETE';
+      nextPhaseButton.hidden = true;
+    }
   }
 
   function checkTreeMeasurement(event) {
@@ -2922,16 +3105,21 @@
     largeBuildingCorrect = currentPhase === 20;
     monumentCorrect = currentPhase === 21;
     hiddenMeasurementCorrect = currentPhase === 23;
+    finalExamQuestionCorrect = currentPhase === 24 && finalExamStep === 2;
+    if (finalExamQuestionCorrect) {
+      finalExamScore += 1;
+      progressText.textContent = `FINAL EXAM ${finalExamStep + 1}/${finalExamQuestions.length} · SCORE ${finalExamScore}`;
+    }
     difficultRiseCorrect = currentPhase === 22 && difficultCalculationStep === 0;
     difficultTotalCorrect = currentPhase === 22 && difficultCalculationStep === 1;
     if (difficultRiseCorrect) difficultRiseEntered = enteredHeight;
     heightResult.hidden = difficultRiseCorrect;
-    const targetName = currentPhase === 7 ? 'streetlight' : currentPhase === 8 || currentPhase === 11 || currentPhase === 12 ? 'small building' : currentPhase === 13 ? 'tall tree' : currentPhase === 14 ? 'tower' : currentPhase === 17 ? timedChallengeScenarios[timedChallengeStep].target : currentPhase === 18 ? multiObjectScenarios[multiObjectStep].target : currentPhase === 19 ? 'observatory' : currentPhase === 20 ? 'large building' : currentPhase === 21 || currentPhase === 22 ? 'monument' : currentPhase === 23 ? 'hidden monument' : 'small tree';
+    const targetName = currentPhase === 7 ? 'streetlight' : currentPhase === 8 || currentPhase === 11 || currentPhase === 12 ? 'small building' : currentPhase === 13 ? 'tall tree' : currentPhase === 14 ? 'tower' : currentPhase === 17 ? timedChallengeScenarios[timedChallengeStep].target : currentPhase === 18 ? multiObjectScenarios[multiObjectStep].target : currentPhase === 19 ? 'observatory' : currentPhase === 20 ? 'large building' : currentPhase === 21 || currentPhase === 22 ? 'monument' : currentPhase === 23 ? 'hidden monument' : currentPhase === 24 ? finalExamQuestions[finalExamStep].target || 'exam target' : 'small tree';
     if (difficultRiseCorrect) {
       measurementFeedback.textContent = `Correct. R = ${activeMeasurement.distance} × tan(${activeMeasurement.angle}°) ≈ ${verticalRise.toFixed(2)} m. Add the ${activeMeasurement.eyeHeight.toFixed(1)} m eye height in the next step.`;
     } else if (difficultTotalCorrect) {
       measurementFeedback.textContent = `Correct. H = R + h_eye ≈ ${verticalRise.toFixed(2)} + ${activeMeasurement.eyeHeight.toFixed(1)} = ${expectedHeight.toFixed(2)} m, or ${expectedHeight.toFixed(1)} m.`;
-    } else if (currentPhase === 11 || currentPhase === 12 || currentPhase === 13 || currentPhase === 14 || currentPhase === 18 || currentPhase === 19 || currentPhase === 20 || currentPhase === 21 || currentPhase === 23) {
+    } else if (currentPhase === 11 || currentPhase === 12 || currentPhase === 13 || currentPhase === 14 || currentPhase === 18 || currentPhase === 19 || currentPhase === 20 || currentPhase === 21 || currentPhase === 23 || currentPhase === 24) {
       measurementFeedback.textContent = `Correct. Rise = ${activeMeasurement.distance} × tan(${activeMeasurement.angle}°) ≈ ${verticalRise.toFixed(2)} m; add ${activeMeasurement.eyeHeight.toFixed(1)} m to get H ≈ ${expectedHeight.toFixed(2)} m, or ${expectedHeight.toFixed(1)} m.`;
     } else {
       measurementFeedback.textContent = `Correct — the ${targetName} is about ${expectedHeight.toFixed(1)} m tall.`;
@@ -3266,10 +3454,26 @@
     if (currentPhase === 23 && hiddenMeasurementCorrect && !phaseTwentyThreeComplete) {
       phaseTwentyThreeComplete = true;
       closeLesson();
-      nextPhaseButton.hidden = true;
       objectiveText.textContent = `Hidden measurement solved · ${heightValue.textContent}`;
       progressText.textContent = 'PHASE 23 COMPLETE';
       showToast(`Hidden monument measured at about ${heightValue.textContent}.`);
+      return;
+    }
+
+    if (currentPhase === 24 && finalExamQuestionCorrect && !phaseTwentyFourComplete) {
+      if (finalExamStep < finalExamQuestions.length - 1) {
+        finalExamStep += 1;
+        finalExamQuestionCorrect = false;
+        heightAnswer.value = '';
+        showFinalExamQuestion();
+        return;
+      }
+
+      phaseTwentyFourComplete = true;
+      closeLesson();
+      objectiveText.textContent = `Final physics exam complete · ${finalExamScore}/${finalExamQuestions.length}`;
+      progressText.textContent = 'PHASE 24 COMPLETE';
+      showToast(`Final physics examination passed with a score of ${finalExamScore}/${finalExamQuestions.length}.`);
       return;
     }
 
@@ -3483,7 +3687,15 @@
       return;
     }
     if (currentPhase === 23) {
-      beginHiddenMeasurementChallenge();
+      if (phaseTwentyThreeComplete) {
+        beginFinalPhysicsExam();
+      } else {
+        beginHiddenMeasurementChallenge();
+      }
+      return;
+    }
+    if (currentPhase === 24) {
+      beginFinalPhysicsExam();
       return;
     }
     if (currentPhase === 4) {
