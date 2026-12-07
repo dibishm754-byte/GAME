@@ -66,6 +66,7 @@
   const streetlightReadings = { distance: 12, angle: 30, eyeHeight: 1.6 };
   const buildingReadings = { distance: 15, angle: 20, eyeHeight: 1.6 };
   const puzzleReadings = { distance: 18, angle: 24, eyeHeight: 1.5 };
+  const tallTreeReadings = { distance: 26, angle: 32, eyeHeight: 1.7 };
   const tools = [
     {
       id: 'clinometer',
@@ -112,6 +113,7 @@
   let phaseTenComplete = false;
   let phaseElevenComplete = false;
   let phaseTwelveComplete = false;
+  let phaseThirteenComplete = false;
   let measurementCorrect = false;
   let challengeCorrect = false;
   let streetlightCorrect = false;
@@ -119,6 +121,7 @@
   let calculationCorrect = false;
   let puzzleFormulaChosen = false;
   let puzzleCalculationCorrect = false;
+  let tallTreeCorrect = false;
   let activeMeasurement = smallTreeReadings;
   let frameTime = 0;
   let toastTimer;
@@ -176,8 +179,9 @@
     const ground = 470;
     context.save();
     if (currentPhase >= 4) {
+      const treeScale = currentPhase === 13 ? .6 : currentPhase === 6 ? .62 : .5;
       context.translate(838, ground);
-      context.scale(currentPhase === 6 ? .62 : .5, currentPhase === 6 ? .62 : .5);
+      context.scale(treeScale, treeScale);
       context.translate(-838, -ground);
     }
     context.fillStyle = '#73573c';
@@ -233,7 +237,7 @@
   }
 
   function getMeasurementEyeY() {
-    if (currentLevel !== 2) return 397;
+    if (currentLevel === 1) return 397;
     const sceneDistance = (getMeasurementTargetX() - instrumentX) / activeMeasurement.distance;
     return 470 - sceneDistance * activeMeasurement.eyeHeight;
   }
@@ -241,12 +245,12 @@
   function drawInstrument() {
     const baseY = 462;
     const targetX = currentPhase >= 4 ? getMeasurementTargetX() : instrumentX + 52;
-    const eyeY = currentLevel === 2 ? getMeasurementEyeY() : 397;
+    const eyeY = currentLevel >= 2 ? getMeasurementEyeY() : 397;
     const targetY = currentPhase >= 4
       ? eyeY - (targetX - instrumentX) * Math.tan(activeMeasurement.angle * Math.PI / 180)
       : 293;
     context.save();
-    if (currentLevel === 2) {
+    if (currentLevel >= 2) {
       const verticalScale = (470 - eyeY) / (470 - 397);
       context.translate(0, 470);
       context.scale(1, verticalScale);
@@ -831,6 +835,7 @@
     principleDemo.hidden = false;
     measurementForm.hidden = true;
     heightResult.hidden = false;
+    distanceSlider.max = '20';
     distanceSlider.disabled = false;
     angleSlider.disabled = false;
     quizOptions.hidden = true;
@@ -1148,6 +1153,51 @@
     quizFeedback.hidden = false;
     quizFeedback.classList.add('is-correct');
     showPuzzleCalculation();
+  }
+
+  function beginTallTreeChallenge() {
+    if (!phaseTwelveComplete || phaseThirteenComplete) return;
+    if (currentPhase !== 13) heightAnswer.value = '';
+    currentPhase = 13;
+    currentLevel = 3;
+    activeMeasurement = tallTreeReadings;
+    levelLabel.textContent = 'LEVEL 03';
+    levelSubtitle.textContent = 'PHYSICS CHALLENGE';
+    phaseLabel.textContent = 'PHASE 13 / 25';
+    siteLabel.textContent = 'FIELD SITE 04';
+    sceneLocation.textContent = 'HIGHLAND FOREST RIDGE';
+    canvas.setAttribute('aria-label', 'Forest scene with a tall tree, hypsometer, and horizontal survey baseline');
+    objectiveText.textContent = 'Measure a tall tree';
+    progressText.textContent = 'TALL TREE SURVEY';
+    lessonEyebrow.textContent = 'LEVEL 03 · PHASE 13';
+    lessonTitle.textContent = 'Measure a tall tree';
+    lessonDescription.textContent = 'Survey the towering ridge tree from the marked level point. The horizontal distance is 26.0 m, its top is at an elevation angle of 32°, and your eye height is 1.7 m.';
+    lessonSubhead.textContent = 'LEVEL 03 FIELD READINGS';
+    lessonDetail.textContent = 'Find the vertical rise above the hypsometer, then include your eye height to estimate the tree’s full height.';
+    measurementQuestionLabel.firstChild.textContent = 'Calculate the tall tree’s total height ';
+    formulaNote.textContent = 'Use H = d · tan(θ) + h_eye, then enter your estimate in metres.';
+    lessonFormula.hidden = false;
+    formulaNote.hidden = false;
+    principleDemo.hidden = false;
+    measurementForm.hidden = false;
+    measurementFeedback.hidden = true;
+    measurementHint.hidden = true;
+    measurementHintButton.textContent = 'Show a hint';
+    measurementSubmit.hidden = tallTreeCorrect;
+    distanceSlider.max = String(activeMeasurement.distance);
+    distanceSlider.value = String(activeMeasurement.distance);
+    distanceSlider.disabled = true;
+    angleSlider.value = String(activeMeasurement.angle);
+    angleSlider.disabled = true;
+    updatePrincipleDemo();
+    heightResult.hidden = !tallTreeCorrect;
+    quizOptions.hidden = true;
+    quizFeedback.hidden = true;
+    lessonDone.hidden = !tallTreeCorrect;
+    lessonDoneText.textContent = 'Finish tall tree survey';
+    nextPhaseButton.hidden = true;
+    player.x = 455;
+    lessonCard.hidden = false;
   }
 
   function beginObservationPointChallenge() {
@@ -1483,6 +1533,11 @@
       nextPhaseButton.textContent = 'Continue measurement puzzle →';
       nextPhaseButton.hidden = false;
     }
+    if (currentPhase === 13 && !phaseThirteenComplete) {
+      objectiveText.textContent = 'Measure a tall tree';
+      nextPhaseButton.textContent = 'Continue tall tree survey →';
+      nextPhaseButton.hidden = false;
+    }
   }
 
   function checkTreeMeasurement(event) {
@@ -1510,10 +1565,11 @@
     buildingCorrect = currentPhase === 8;
     calculationCorrect = currentPhase === 11;
     puzzleCalculationCorrect = currentPhase === 12;
+    tallTreeCorrect = currentPhase === 13;
     heightResult.hidden = false;
-    const targetName = currentPhase === 7 ? 'streetlight' : currentPhase === 8 || currentPhase === 11 || currentPhase === 12 ? 'small building' : 'small tree';
+    const targetName = currentPhase === 7 ? 'streetlight' : currentPhase === 8 || currentPhase === 11 || currentPhase === 12 ? 'small building' : currentPhase === 13 ? 'tall tree' : 'small tree';
     const verticalRise = activeMeasurement.distance * Math.tan(activeMeasurement.angle * Math.PI / 180);
-    measurementFeedback.textContent = currentPhase === 11 || currentPhase === 12
+    measurementFeedback.textContent = currentPhase === 11 || currentPhase === 12 || currentPhase === 13
       ? `Correct. Rise = ${activeMeasurement.distance} × tan(${activeMeasurement.angle}°) ≈ ${verticalRise.toFixed(2)} m; add ${activeMeasurement.eyeHeight.toFixed(1)} m to get H ≈ ${expectedHeight.toFixed(2)} m, or ${expectedHeight.toFixed(1)} m.`
       : `Correct — the ${targetName} is about ${expectedHeight.toFixed(1)} m tall.`;
     measurementFeedback.hidden = false;
@@ -1643,10 +1699,21 @@
     if (currentPhase === 12 && puzzleFormulaChosen && puzzleCalculationCorrect && !phaseTwelveComplete) {
       phaseTwelveComplete = true;
       closeLesson();
-      nextPhaseButton.hidden = true;
       objectiveText.textContent = `Measurement puzzle solved · ${heightValue.textContent}`;
       progressText.textContent = 'PHASE 12 COMPLETE';
+      nextPhaseButton.textContent = 'Begin Level 3 challenge →';
+      nextPhaseButton.hidden = false;
       showToast('Measurement puzzle solved — formula, baseline, angle, and eye height all connect.');
+      return;
+    }
+
+    if (currentPhase === 13 && tallTreeCorrect && !phaseThirteenComplete) {
+      phaseThirteenComplete = true;
+      closeLesson();
+      nextPhaseButton.hidden = true;
+      objectiveText.textContent = `Tall tree measured · ${heightValue.textContent}`;
+      progressText.textContent = 'PHASE 13 COMPLETE';
+      showToast('Tall tree measured. Your Level 3 physics challenge is complete.');
       return;
     }
 
@@ -1772,7 +1839,15 @@
       return;
     }
     if (currentPhase === 12) {
-      beginMeasurementPuzzle();
+      if (phaseTwelveComplete) {
+        beginTallTreeChallenge();
+      } else {
+        beginMeasurementPuzzle();
+      }
+      return;
+    }
+    if (currentPhase === 13) {
+      beginTallTreeChallenge();
       return;
     }
     if (currentPhase === 4) {
